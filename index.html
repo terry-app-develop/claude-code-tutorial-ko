@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -299,6 +299,38 @@ const ME_MD = [
   '- I am a beginner with no coding background.',
   '- Please explain in Korean, using simple words and everyday analogies.'
 ];
+
+/* 모듈 5에서 만드는 스킬 파일 */
+const MEET_SKILL = [
+  '---',
+  'name: meeting-notes',
+  'description: Turn rough meeting notes into a clean summary. Use when the user asks to organize meeting notes, minutes, 회의록, or 회의 메모.',
+  '---',
+  '',
+  "Organize the user's meeting notes in Korean.",
+  'Follow the format in [template.md](template.md) exactly.',
+  'Keep each line short. Do not add facts that are not in the notes.'
+];
+const MEET_TPL = [
+  '## 회의 요약',
+  '- 결정한 것:',
+  '- 할 일 (담당자, 기한):',
+  '- 다음에 확인할 것:'
+];
+const LOG_SKILL = [
+  '---',
+  'name: today-log',
+  'description: Add a line about what I did today to log.md',
+  'disable-model-invocation: true',
+  'argument-hint: "[what I did]"',
+  '---',
+  '',
+  'Add one line to log.md in the current folder.',
+  'Format: - YYYY-MM-DD: $ARGUMENTS',
+  "Use today's date. Create log.md if it does not exist.",
+  'Then show me the last 3 lines of log.md.'
+];
+const MEET_OUT = ['', '● ## 회의 요약', '  - 결정한 것: 다음 주 화요일에 출시', '  - 할 일 (담당자, 기한): 민수, 디자인 최종 확인 (월요일까지)', '  - 다음에 확인할 것: 예산 10% 증액 승인 여부'];
 
 const CONTENT = {
   m1: {
@@ -1177,6 +1209,207 @@ const CONTENT = {
       },
       next:{title:'스킬', text:'모듈 1의 명령 카드를 더 똑똑하게 만드는 법'}
     }
+  },
+  m5: {
+    why: '스킬이 없으면 회의록 양식이나 보고서 규칙 같은 긴 설명을 필요할 때마다 다시 붙여넣어야 해요. `CLAUDE.md`에 다 넣으면 상관없는 일에도 매번 읽혀서 무거워져요.',
+
+    viz: {
+      intro: '모듈 1에서 만든 `/easy`가 바로 스킬이에요. 이번엔 한 걸음 더 들어가요. Claude는 **레시피 카드 서랍**의 목차만 보고 있다가, 부탁이 목차와 맞으면 그 카드를 **스스로 꺼내** 써요. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'how', label:'Claude가 스킬을 꺼내 쓰는 법', main:true,
+          nodes: [
+            {id:'start', label:'켤 때 목차만'}, {id:'ask', label:'부탁'}, {id:'match', label:'설명과 비교'},
+            {id:'open', label:'카드 펼치기'}, {id:'more', label:'부록 보기'}, {id:'answer', label:'양식대로 답'}
+          ],
+          steps: [
+            {node:'start', title:'켤 때는 목차만 읽어요',
+             text:'Claude는 켤 때 모든 스킬의 **이름과 설명(description)**만 읽어요. 카드 내용 전체를 읽지 않으니 스킬이 많아도 가벼워요. 레포는 이걸 “단계별로 펼쳐 보기”라고 불러요.',
+             term:[{t:'claude-practice> claude', c:'p'},{t:'  ↳ 스킬 목차 읽음 (이름 + 설명)', c:'y'}],
+             panel:{title:'Claude의 머릿속', hl:[1,2], lines:[
+               {t:'# 스킬 목차 (항상)', c:'fh'}, {t:'- easy: Explain any text in simple words'}, {t:'- meeting-notes: Turn rough meeting notes into a clean summary. Use when … 회의록, 회의 메모.'}]}},
+            {node:'ask', title:'/ 없이 그냥 부탁해요',
+             text:'이번엔 `/meeting-notes`라고 치지 않고, 평소 말투로 부탁해요.',
+             term:[{t:'> 오늘 회의 메모 정리해줘: 다음주 화요일 출시, 민수가 월요일까지 디자인 확인, 예산 10% 증액 검토', c:'p'}],
+             panel:{title:'Claude의 머릿속', hl:[], lines:[
+               {t:'# 스킬 목차 (항상)', c:'fh'}, {t:'- easy: Explain any text in simple words'}, {t:'- meeting-notes: Turn rough meeting notes into a clean summary. Use when … 회의록, 회의 메모.'}]}},
+            {node:'match', title:'부탁과 목차를 비교해요',
+             text:'Claude는 부탁을 목차의 설명들과 비교해요. “회의 메모”라는 말이 `meeting-notes`의 설명에 들어 있으니 **이 카드가 맞다**고 판단해요. 그래서 설명에 **내가 실제로 쓸 단어**를 넣어 두는 게 중요해요.',
+             term:[{t:'> 오늘 회의 메모 정리해줘: …', c:'p'},{t:''},{t:'  “회의 메모” ↔ meeting-notes 설명', c:'y'}],
+             panel:{title:'Claude의 머릿속', hl:[2], lines:[
+               {t:'# 스킬 목차 (항상)', c:'fh'}, {t:'- easy: Explain any text in simple words'}, {t:'- meeting-notes: Turn rough meeting notes into a clean summary. Use when … 회의록, 회의 메모.'}]}},
+            {node:'open', title:'그 카드만 펼쳐 읽어요',
+             text:'이제야 `meeting-notes/SKILL.md`의 **본문**을 읽어요. 다른 스킬 카드는 여전히 덮여 있어요.',
+             term:[{t:'● meeting-notes 스킬을 사용할게요.', c:'o'}],
+             panel:{title:'Claude의 머릿속', hl:[4,5,6,7], lines:[
+               {t:'# 스킬 목차 (항상)', c:'fh'}, {t:'- easy: …'}, {t:'- meeting-notes: …'}, {t:''},
+               {t:'# meeting-notes/SKILL.md 본문 (필요할 때)', c:'fh'}, {t:"Organize the user's meeting notes in Korean."}, {t:'Follow the format in [template.md](template.md) exactly.'}, {t:'Do not add facts that are not in the notes.'}]}},
+            {node:'more', title:'부록 파일은 필요할 때만',
+             text:'본문이 “`template.md` 양식을 따르라”고 하니 그 **부록 파일**을 열어요. 긴 양식이나 예시는 이렇게 부록으로 빼 두면 `SKILL.md`가 짧아져요. 레포는 `SKILL.md`를 500줄 안쪽으로 쓰라고 권해요.',
+             term:[{t:'● template.md를 읽을게요.', c:'o'}],
+             panel:{title:'Claude의 머릿속', hl:[9,10,11,12,13], lines:[
+               {t:'# 스킬 목차 (항상)', c:'fh'}, {t:'- easy: …'}, {t:'- meeting-notes: …'}, {t:''},
+               {t:'# meeting-notes/SKILL.md 본문 (필요할 때)', c:'fh'}, {t:"Organize the user's meeting notes in Korean."}, {t:'Follow the format in [template.md](template.md) exactly.'}, {t:'Do not add facts that are not in the notes.'}, {t:''},
+               {t:'# template.md 부록 (필요할 때)', c:'fh'}, {t:'## 회의 요약'}, {t:'- 결정한 것:'}, {t:'- 할 일 (담당자, 기한):'}, {t:'- 다음에 확인할 것:'}]}},
+            {node:'answer', title:'양식대로 답해요',
+             text:'내가 양식을 설명하지 않았는데도, 카드와 부록대로 정리해 줘요. 다음에도 “회의록 정리해줘”라고만 하면 같은 양식으로 나와요. (오른쪽 답은 예시예요.)',
+             term:[{t:'● ## 회의 요약', c:'o'},{t:'  - 결정한 것: 다음 주 화요일에 출시', c:'o'},{t:'  - 할 일 (담당자, 기한): 민수, 디자인 최종 확인 (월요일까지)', c:'o'},{t:'  - 다음에 확인할 것: 예산 10% 증액 승인 여부', c:'o'}],
+             panel:{title:'서랍 속 모습', hl:[1,2,3], lines:[
+               {t:'.claude/skills/', c:'fh'}, {t:'└─ meeting-notes/'}, {t:'   ├─ SKILL.md      카드 (설명 + 본문)'}, {t:'   └─ template.md   부록 (양식)'}, {t:'└─ easy/'}, {t:'   └─ SKILL.md'}]}}
+          ]
+        },
+        {
+          id:'control', label:'누가 부를 수 있나, 어디에 두나',
+          nodes: [
+            {id:'both', label:'기본: 둘 다'}, {id:'manual', label:'나만 부르기'}, {id:'auto', label:'Claude만 쓰기'}, {id:'where', label:'어디에 두나'}, {id:'same', label:'이름이 같으면'}
+          ],
+          steps: [
+            {node:'both', title:'기본: 나도, Claude도 부를 수 있어요',
+             text:'아무 설정이 없으면 내가 `/meeting-notes`로 직접 부를 수도 있고, Claude가 알아서 꺼내 쓸 수도 있어요.',
+             term:[{t:'> /meeting-notes 메모…        ← 내가 부르기', c:'p'},{t:'> 회의 메모 정리해줘          ← Claude가 알아서', c:'p'}],
+             panel:{title:'카드 맨 위 설정 (frontmatter)', hl:[0], lines:[{t:'(설정 없음)                    나 ○  Claude ○'}]}},
+            {node:'manual', title:'결과가 남는 일은 “나만 부르기”',
+             text:'`disable-model-invocation: true`를 적으면 **나만** `/이름`으로 부를 수 있어요. 파일에 기록하기, 메시지 보내기, 배포처럼 **결과가 남는 일**에 써요. 레포의 말처럼 “준비돼 보인다”고 Claude가 마음대로 배포하면 곤란하니까요.',
+             term:[{t:'---', c:'o'},{t:'name: today-log', c:'o'},{t:'disable-model-invocation: true', c:'y'},{t:'---', c:'o'}],
+             panel:{title:'카드 맨 위 설정 (frontmatter)', hl:[1], lines:[{t:'(설정 없음)                    나 ○  Claude ○'},{t:'disable-model-invocation: true 나 ○  Claude ✗'}]}},
+            {node:'auto', title:'배경지식은 “Claude만 쓰기”',
+             text:'`user-invocable: false`를 적으면 `/` 메뉴에서 **숨겨지고** Claude만 알아서 써요. 레포의 `brand-voice`(회사 말투 규칙)처럼, 명령이라기보다 **배경지식**인 카드에 써요.',
+             term:[{t:'---', c:'o'},{t:'name: brand-voice', c:'o'},{t:'user-invocable: false', c:'y'},{t:'---', c:'o'}],
+             panel:{title:'카드 맨 위 설정 (frontmatter)', hl:[2], lines:[{t:'(설정 없음)                    나 ○  Claude ○'},{t:'disable-model-invocation: true 나 ○  Claude ✗'},{t:'user-invocable: false          나 ✗  Claude ○'}]}},
+            {node:'where', title:'어디에 두느냐에 따라 쓰는 범위가 달라요',
+             text:'`~/.claude/skills/`에 두면 **모든 프로젝트**에서 나만 써요(개인 스킬). `.claude/skills/`에 두면 **그 프로젝트**에서만 쓰고, git으로 팀과 나눌 수 있어요(프로젝트 스킬). 메모리(모듈 2)와 같은 원리예요.',
+             term:[{t:'~/.claude/skills/today-log/SKILL.md      어디서나, 나만', c:'o'},{t:'.claude/skills/meeting-notes/SKILL.md    이 폴더에서, 팀과', c:'o'}],
+             panel:{title:'서랍 위치', hl:[0,1], lines:[{t:'~/.claude/skills/   개인: 모든 프로젝트'},{t:'.claude/skills/     프로젝트: 이 폴더, git으로 공유'}]}},
+            {node:'same', title:'이름이 같으면 개인 스킬이 이겨요',
+             text:'메모리는 이어 붙였지만, 스킬은 **이름이 같으면 하나만** 써요. 순서는 회사(enterprise) > 개인 > 프로젝트예요. 같은 이름이 `~/.claude/skills/`와 `.claude/skills/`에 다 있으면 **개인 것**이 실행돼요.',
+             term:[{t:'~/.claude/skills/easy/   ← 이게 실행돼요', c:'y'},{t:'.claude/skills/easy/', c:'o'}],
+             panel:{title:'서랍 위치', hl:[2], lines:[{t:'~/.claude/skills/   개인: 모든 프로젝트'},{t:'.claude/skills/     프로젝트: 이 폴더, git으로 공유'},{t:'이름이 같으면: 회사 > 개인 > 프로젝트'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'Claude가 알아서 꺼내 쓰는 회의록 스킬', start:'prac',
+        goal:'양식 부록(`template.md`)이 딸린 프로젝트 스킬을 만들고, `/` 없이 평소 말투로 부탁해서 Claude가 스스로 꺼내 쓰는지 확인해요.',
+        steps:{
+          win:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요.', cmd:String.raw`cd ~\claude-practice`, cd:'prac', alts:['cd ~/claude-practice']},
+            {in:'sh', say:'스킬 서랍(폴더)을 만들어요.', cmd:String.raw`New-Item -ItemType Directory -Force .claude\skills\meeting-notes | Out-Null`, alts:['New-Item -ItemType Directory -Force .claude/skills/meeting-notes | Out-Null']},
+            {in:'sh', say:'카드(`SKILL.md`)를 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요. 설명(description)에 “회의록, 회의 메모”라는 한국어 단어를 넣은 게 핵심이에요.', cmd:"$t = @'\n" + MEET_SKILL.join('\n') + "\n'@\n" + String.raw`[IO.File]::WriteAllText("$PWD\.claude\skills\meeting-notes\SKILL.md", $t)`},
+            {in:'sh', say:'부록(`template.md`)을 써요. 역시 통째로 붙여넣어요.', cmd:"$t = @'\n" + MEET_TPL.join('\n') + "\n'@\n" + String.raw`[IO.File]::WriteAllText("$PWD\.claude\skills\meeting-notes\template.md", $t)`},
+            {in:'sh', say:'서랍에 두 파일이 다 들어갔는지 봐요.', cmd:String.raw`Get-ChildItem -Name .claude\skills\meeting-notes`, alts:['Get-ChildItem -Name .claude/skills/meeting-notes'], out:['SKILL.md', 'template.md'], after:'`SKILL.md`와 `template.md` 두 줄이 보이면 성공이에요.'},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'쓸 수 있는 스킬을 물어봐요.', cmd:'지금 쓸 수 있는 스킬 목록을 보여줘', need:'스킬',
+             out:['', '● 이 프로젝트에서 쓸 수 있는 스킬이에요.', '  - easy: 어려운 말을 쉬운 말로 풀어 줘요', '  - meeting-notes: 회의 메모를 깔끔한 요약으로 정리해요', '(답변 예시예요. 기본으로 들어 있는 스킬도 함께 나올 수 있어요)']},
+            {in:'cl', say:'이제 `/` 없이 평소처럼 부탁해요. 내용은 바꿔도 돼요.', cmd:'오늘 회의 메모 정리해줘: 다음주 화요일 출시, 민수가 월요일까지 디자인 확인, 예산 10% 증액 검토', need:'회의',
+             out:MEET_OUT.concat(['(답변 예시예요. 양식의 세 항목으로 나오면 성공이에요)'])}
+          ],
+          mac:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요.', cmd:'cd ~/claude-practice', cd:'prac'},
+            {in:'sh', say:'스킬 서랍(폴더)을 만들어요.', cmd:'mkdir -p .claude/skills/meeting-notes'},
+            {in:'sh', say:'카드(`SKILL.md`)를 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요. 설명(description)에 “회의록, 회의 메모”라는 한국어 단어를 넣은 게 핵심이에요.', cmd:"cat > .claude/skills/meeting-notes/SKILL.md <<'EOF'\n" + MEET_SKILL.join('\n') + "\nEOF"},
+            {in:'sh', say:'부록(`template.md`)을 써요. 역시 통째로 붙여넣어요.', cmd:"cat > .claude/skills/meeting-notes/template.md <<'EOF'\n" + MEET_TPL.join('\n') + "\nEOF"},
+            {in:'sh', say:'서랍에 두 파일이 다 들어갔는지 봐요.', cmd:'ls .claude/skills/meeting-notes', out:['SKILL.md	template.md'], after:'`SKILL.md`와 `template.md`가 보이면 성공이에요.'},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'쓸 수 있는 스킬을 물어봐요.', cmd:'지금 쓸 수 있는 스킬 목록을 보여줘', need:'스킬',
+             out:['', '● 이 프로젝트에서 쓸 수 있는 스킬이에요.', '  - easy: 어려운 말을 쉬운 말로 풀어 줘요', '  - meeting-notes: 회의 메모를 깔끔한 요약으로 정리해요', '(답변 예시예요. 기본으로 들어 있는 스킬도 함께 나올 수 있어요)']},
+            {in:'cl', say:'이제 `/` 없이 평소처럼 부탁해요. 내용은 바꿔도 돼요.', cmd:'오늘 회의 메모 정리해줘: 다음주 화요일 출시, 민수가 월요일까지 디자인 확인, 예산 10% 증액 검토', need:'회의',
+             out:MEET_OUT.concat(['(답변 예시예요. 양식의 세 항목으로 나오면 성공이에요)'])}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> 오늘 회의 메모 정리해줘: 다음주 화요일 출시, …', c:'p'},
+            {t:''},
+            {t:'● ## 회의 요약', c:'o'},
+            {t:'  - 결정한 것: 다음 주 화요일에 출시', c:'o'},
+            {t:'  - 할 일 (담당자, 기한): 민수, 디자인 최종 확인 (월요일까지)', c:'o'},
+            {t:'  - 다음에 확인할 것: 예산 10% 증액 승인 여부', c:'o'}
+          ]},
+          note:'답변 문장은 예시예요. `/meeting-notes`라고 치지 않았는데도 **결정한 것 / 할 일 / 다음에 확인할 것** 세 항목으로 정리되면 성공이에요. Claude가 설명을 보고 스킬을 스스로 꺼내 쓴 거예요.'
+        },
+        errors:[
+          {os:'all', sym:'Claude가 스킬을 안 쓰고 자기 방식대로 정리해요',
+           why:'부탁한 말이 스킬 설명(description)과 잘 맞지 않으면 Claude가 그 카드를 고르지 않을 수 있어요.',
+           fix:'부탁에 “회의록”이나 “회의 메모”를 넣어 다시 말해 봐요. 확인용으로는 `/meeting-notes 메모 내용`처럼 직접 불러도 돼요. 자주 쓰는 표현이 있으면 그 단어를 description에 더 넣어요.'},
+          {os:'all', sym:'스킬 목록에 meeting-notes가 없어요',
+           why:'파일 위치나 이름이 다르거나(`skill.md` 소문자 등), Claude를 켠 다음에 파일을 만들었을 수 있어요.',
+           fix:'6단계 확인 명령으로 `SKILL.md`가 대문자로 있는지 봐요. 켠 다음에 만들었다면 Claude 안에서 `/reload-skills`를 치면 서랍을 다시 훑어봐요.'},
+          {os:'all', sym:'양식(template.md)을 안 따라요',
+           why:'`SKILL.md` 본문의 `[template.md](template.md)` 부분이 빠졌거나, 부록 파일 이름이 달라요.',
+           fix:'4~5단계를 복사 버튼으로 다시 붙여넣어요. 파일 이름은 `template.md` 그대로여야 해요.'},
+          {os:'win', sym:'붙여넣었더니 `>>` 표시만 계속 나와요',
+           why:'덩어리 끝의 `\'@` 줄이 빠졌어요.',
+           fix:'`Ctrl + C`로 취소하고, 복사 버튼으로 덩어리 전체를 다시 붙여넣어요.'}
+        ]
+      },
+      {
+        id:'lab2', title:'나만 부르는 개인 스킬 `/today-log`', start:'prac',
+        goal:'파일에 기록을 남기는 스킬은 Claude가 마음대로 실행하면 곤란하니 **나만 부르도록** 잠가요. 내 홈 폴더(`~/.claude/skills/`)에 두어서 어느 프로젝트에서나 쓸 수 있게 해요.',
+        steps:{
+          win:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'내 홈 폴더에 개인 스킬 서랍을 만들어요.', cmd:String.raw`New-Item -ItemType Directory -Force ~\.claude\skills\today-log | Out-Null`, alts:['New-Item -ItemType Directory -Force ~/.claude/skills/today-log | Out-Null']},
+            {in:'sh', say:'카드를 써요. `disable-model-invocation: true` 줄이 “나만 부르기” 잠금이고, `argument-hint`는 `/` 메뉴에 보이는 입력 힌트예요.', cmd:"$t = @'\n" + LOG_SKILL.join('\n') + "\n'@\n" + String.raw`[IO.File]::WriteAllText("$HOME\.claude\skills\today-log\SKILL.md", $t)`},
+            {in:'sh', say:'Claude Code를 켜요. (연습 폴더에서)', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'내 스킬을 불러요. `/today`까지만 쳐도 목록에 `today-log`와 `[what I did]` 힌트가 보여요.', cmd:'/today-log 스킬 모듈을 공부했다', prefix:'/today-log',
+             after:'`log.md`를 만들거나 고쳐도 되는지 물어보면 허락해요.',
+             out:['', '● log.md에 한 줄 추가했어요.', '  - 2026-12-21: 스킬 모듈을 공부했다', '(답변 예시예요. 날짜는 오늘 날짜로 들어가요)']},
+            {in:'cl', say:'나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'기록이 진짜 남았는지 내 눈으로 확인해요.', cmd:'Get-Content log.md -Encoding UTF8', alts:['Get-Content log.md'], out:['- 2026-12-21: 스킬 모듈을 공부했다'], after:'오늘 날짜와 내가 쓴 문장이 한 줄로 보이면 성공이에요.'}
+          ],
+          mac:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'내 홈 폴더에 개인 스킬 서랍을 만들어요.', cmd:'mkdir -p ~/.claude/skills/today-log'},
+            {in:'sh', say:'카드를 써요. `disable-model-invocation: true` 줄이 “나만 부르기” 잠금이고, `argument-hint`는 `/` 메뉴에 보이는 입력 힌트예요.', cmd:"cat > ~/.claude/skills/today-log/SKILL.md <<'EOF'\n" + LOG_SKILL.join('\n') + "\nEOF"},
+            {in:'sh', say:'Claude Code를 켜요. (연습 폴더에서)', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'내 스킬을 불러요. `/today`까지만 쳐도 목록에 `today-log`와 `[what I did]` 힌트가 보여요.', cmd:'/today-log 스킬 모듈을 공부했다', prefix:'/today-log',
+             after:'`log.md`를 만들거나 고쳐도 되는지 물어보면 허락해요.',
+             out:['', '● log.md에 한 줄 추가했어요.', '  - 2026-12-21: 스킬 모듈을 공부했다', '(답변 예시예요. 날짜는 오늘 날짜로 들어가요)']},
+            {in:'cl', say:'나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'기록이 진짜 남았는지 내 눈으로 확인해요.', cmd:'cat log.md', out:['- 2026-12-21: 스킬 모듈을 공부했다'], after:'오늘 날짜와 내가 쓴 문장이 한 줄로 보이면 성공이에요.'}
+          ]
+        },
+        success:{
+          screen:{
+            win:[{t:String.raw`PS C:\Users\나\claude-practice> Get-Content log.md -Encoding UTF8`, c:'p'},{t:'- 2026-12-21: 스킬 모듈을 공부했다', c:'o'}],
+            mac:[{t:'나@MacBook claude-practice % cat log.md', c:'p'},{t:'- 2026-12-21: 스킬 모듈을 공부했다', c:'o'}]
+          },
+          note:'날짜는 그날 날짜로 들어가요. 이 스킬은 내 홈 폴더에 있어서, 앞으로 **다른 폴더에서 켠 Claude에서도** `/today-log`를 쓸 수 있어요. 기록은 그때 있는 폴더의 `log.md`에 쌓여요.'
+        },
+        errors:[
+          {os:'all', sym:'`/today-log`를 쳤는데 그런 명령이 없대요',
+           why:'파일이 `~/.claude/skills/today-log/SKILL.md`에 없거나, Claude를 켠 뒤에 카드를 만들었을 수 있어요.',
+           fix:'Claude 안에서 `/reload-skills`를 쳐서 서랍을 다시 훑게 해요. 그래도 없으면 `/exit` 후 2~3단계를 다시 붙여넣어요.'},
+          {os:'win', sym:'‘경로의 일부를 찾을 수 없습니다’라는 빨간 글씨가 나와요',
+           why:'카드를 넣을 `today-log` 폴더가 아직 없어요. 2단계를 건너뛰었을 수 있어요.',
+           fix:'2단계(폴더 만들기)를 먼저 실행하고 3단계를 다시 붙여넣어요.'},
+          {os:'all', sym:'“오늘 한 일 기록해줘”라고 했는데 스킬이 안 불려요',
+           why:'정상이에요. `disable-model-invocation: true`로 잠가서 **Claude는 이 스킬을 스스로 부르지 못해요.** 내가 `/today-log`로 불러야 해요.',
+           fix:'`/today-log 오늘 한 일`처럼 직접 불러요. Claude가 알아서 쓰게 하고 싶으면 그 줄을 지우고 `/reload-skills`를 쳐요.'},
+          {os:'win', sym:'log.md의 한글이 깨져 보여요',
+           why:'Windows PowerShell이 한글 인코딩을 잘못 짐작했어요. 파일은 멀쩡해요.',
+           fix:'`-Encoding UTF8`을 붙여서 읽어요.', cmd:'Get-Content log.md -Encoding UTF8'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        '스킬은 레시피 카드예요. Claude는 켤 때 **이름과 설명**만 보고 있다가, 부탁이 설명과 맞으면 그때 카드를 펼쳐요. `/이름`으로 직접 불러도 돼요.',
+        '설명(description)에 “무엇을 하는지 + 언제 쓰는지 + 내가 실제로 쓸 단어”를 넣어야 알아서 꺼내 써요. 긴 양식과 예시는 부록 파일로 빼요.',
+        '결과가 남는 일은 `disable-model-invocation: true`로 나만 부르게 잠가요. 어디서나 쓸 건 `~/.claude/skills/`, 이 폴더용은 `.claude/skills/`에 둬요.'
+      ],
+      use:{
+        title:'내 업무에 이렇게: 회사 보고서 양식 스킬',
+        text:'회사 주간 보고서 양식을 `template.md`로 넣고, description에 “주간 보고, 보고서, weekly report”처럼 내가 실제로 쓰는 말을 적어 두면, “이번 주 보고서 써줘”라고만 해도 회사 양식으로 나와요. 앱을 만들 때는 “화면 문구 검수” 스킬에 우리 앱의 말투 규칙을 넣어 두면, 버튼 문구를 쓸 때마다 Claude가 알아서 그 규칙을 따라요.'
+      },
+      next:{title:'훅', text:'정해진 순간에 자동으로 실행되는 규칙'}
+    }
   }
 };
 
@@ -1395,6 +1628,60 @@ const QUIZ = {
       answer:0,
       hint:'그림 마지막 장면의 “이름표”를 떠올려 보세요. name과 resume의 첫 글자예요.',
       explain:'`-n "이름"`으로 대화에 이름표를 붙여 시작하면, 나중에 `-r "이름"`으로 그 대화를 정확히 골라 열 수 있어요.'
+    }
+  ],
+  m5: [
+    {
+      id:'q1', type:'객관식',
+      q:'Claude Code를 켤 때, Claude가 모든 스킬에서 미리 읽어 두는 것은 무엇일까요?',
+      choices:[
+        {t:'모든 `SKILL.md`의 본문 전체', why:'본문은 그 스킬이 필요할 때만 읽어요. 처음부터 다 읽으면 스킬이 많을수록 무거워져요.'},
+        {t:'각 스킬의 이름과 설명(description)', why:''},
+        {t:'부록 파일(template.md 등)까지 전부', why:'부록 파일은 가장 마지막 단계예요. 본문이 필요하다고 할 때만 열어요.'},
+        {t:'아무것도 안 읽고, `/이름`을 칠 때만 읽는다', why:'그러면 Claude가 스킬을 알아서 꺼내 쓸 수 없어요. 목차(이름과 설명)는 항상 읽어 둬요.'}
+      ],
+      answer:1,
+      hint:'그림 첫 장면 “켤 때는 목차만”을 떠올려 보세요.',
+      explain:'켤 때는 **이름과 설명**만 읽고, 부탁이 설명과 맞을 때 본문을, 본문이 필요하다고 할 때 부록을 읽어요. 단계별로 펼쳐 보는 방식이에요.'
+    },
+    {
+      id:'q2', type:'시나리오',
+      q:'“보고서 정리” 스킬을 만들었는데, “이번 주 보고서 써줘”라고 해도 Claude가 그 스킬을 안 써요. 가장 먼저 고칠 곳은 어디일까요?',
+      choices:[
+        {t:'`SKILL.md` 본문을 500줄 넘게 아주 자세히 쓴다', why:'본문은 스킬이 골라진 **다음에** 읽혀요. 고르는 단계에는 도움이 안 되고, 레포는 오히려 500줄 안쪽을 권해요.'},
+        {t:'description에 무엇을 하는지, 언제 쓰는지, “보고서, 주간 보고” 같은 단어를 넣는다', why:''},
+        {t:'`user-invocable: false`를 추가한다', why:'이건 `/` 메뉴에서 숨기는 설정이에요. Claude가 고르는 것과는 상관없고, 내가 부를 수 없게 될 뿐이에요.'},
+        {t:'폴더 이름을 대문자로 바꾼다', why:'이름의 대소문자는 Claude가 스킬을 고르는 기준이 아니에요. 레포는 이름을 소문자로 쓰라고 권해요.'}
+      ],
+      answer:1,
+      hint:'Claude가 스킬을 고를 때 비교하는 건 이름과 무엇이었죠?',
+      explain:'Claude는 부탁과 **description**을 비교해서 스킬을 골라요. 무엇을 하는지, 언제 쓰는지, 내가 실제로 쓸 단어를 구체적으로 넣으면 잘 골라요.'
+    },
+    {
+      id:'q3', type:'시나리오',
+      q:'팀 단톡방에 메시지를 보내는 스킬을 만들었어요. Claude가 “보낼 때가 된 것 같다”고 판단해서 마음대로 보내면 곤란해요. 어떻게 할까요?',
+      choices:[
+        {t:'`user-invocable: false`를 적는다', why:'정반대예요. 이건 **나를** 막고 Claude만 쓰게 하는 설정이에요.'},
+        {t:'description을 비워 둔다', why:'description이 없으면 본문 첫 줄을 대신 써요. Claude가 스스로 부르는 걸 막지 못해요.'},
+        {t:'`disable-model-invocation: true`를 적는다', why:''},
+        {t:'`CLAUDE.md`에 “보내지 마”라고 적는다', why:'메모리에 적는 건 부탁일 뿐, 스킬을 잠그는 설정이 아니에요. 스킬 자체에 잠금을 거는 게 확실해요.'}
+      ],
+      answer:2,
+      hint:'실습 2의 `/today-log` 카드에 넣은 “잠금” 줄을 떠올려 보세요.',
+      explain:'`disable-model-invocation: true`를 적으면 **나만** `/이름`으로 부를 수 있고 Claude는 스스로 부르지 못해요. 메시지 보내기, 배포, 기록처럼 결과가 남는 일에 써요.'
+    },
+    {
+      id:'q4', type:'시나리오',
+      q:'어느 프로젝트 폴더에서 Claude를 켜든 쓸 수 있는 나만의 스킬을 만들고 싶어요. 어디에 두어야 할까요?',
+      choices:[
+        {t:'`~/.claude/skills/이름/SKILL.md`', why:''},
+        {t:'지금 폴더의 `.claude/skills/이름/SKILL.md`', why:'이건 **그 프로젝트**에서만 쓰는 프로젝트 스킬이에요. 다른 폴더에서는 안 보여요.'},
+        {t:'`~/.claude/CLAUDE.md`', why:'이건 모듈 2의 개인 메모리(수첩)예요. 스킬 카드를 두는 곳이 아니에요.'},
+        {t:'지금 폴더의 `CLAUDE.md`', why:'이건 프로젝트 메모리예요. 스킬도 아니고, 이 폴더에서만 읽혀요.'}
+      ],
+      answer:0,
+      hint:'`~`는 내 홈 폴더예요. 메모리에서도 “어디서나”는 홈 폴더 쪽이었죠.',
+      explain:'`~/.claude/skills/`에 둔 스킬은 개인 스킬이라 **모든 프로젝트**에서 쓸 수 있어요. 같은 이름의 프로젝트 스킬이 있으면 개인 스킬이 이겨요.'
     }
   ]
 };

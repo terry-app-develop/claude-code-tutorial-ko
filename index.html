@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -1652,6 +1652,171 @@ const CONTENT = {
       },
       next:{title:'MCP', text:'Claude를 다른 서비스(파일, 웹, 업무 도구)와 연결하는 방법'}
     }
+  },
+  m7: {
+    why: 'MCP가 없으면 Claude는 내 폴더의 파일과 내가 붙여넣은 내용밖에 몰라요. Notion 회의록이나 팀 일정은 매번 복사해서 붙여넣어야 해요.',
+
+    viz: {
+      intro: 'MCP는 Claude와 바깥 서비스를 잇는 **표준 어댑터**예요. 나라마다 콘센트 모양이 달라도 어댑터만 끼우면 같은 노트북을 쓸 수 있죠. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'flow', label:'MCP가 일하는 모습', main:true,
+          nodes: [
+            {id:'alone', label:'MCP 없이'}, {id:'adapter', label:'어댑터 끼우기'}, {id:'ask', label:'부탁'},
+            {id:'call', label:'서버에 요청'}, {id:'back', label:'데이터 받기'}, {id:'live', label:'메모리와 차이'}
+          ],
+          steps: [
+            {node:'alone', title:'MCP 없이는 바깥을 몰라요',
+             text:'지금까지 Claude가 볼 수 있던 건 **내 폴더의 파일**과 **내가 말해 준 것**뿐이에요. Notion, GitHub, 회사 데이터베이스 같은 바깥 서비스의 내용은 몰라요.',
+             term:[{t:'> 노션에 있는 어제 회의록 요약해줘', c:'p'},{t:''},{t:'● 노션에 접근할 수 없어요. 내용을 붙여넣어 주시겠어요?', c:'o'},{t:'(MCP가 없을 때의 예시)', c:'m'}],
+             panel:{title:'연결 지도', hl:[0], lines:[{t:'Claude ── 내 폴더의 파일'},{t:''},{t:'         Notion     (연결 안 됨)', c:'m'},{t:'         GitHub     (연결 안 됨)', c:'m'}]}},
+            {node:'adapter', title:'서비스마다 MCP 서버(어댑터)를 끼워요',
+             text:'**MCP 서버**는 서비스 하나와 Claude 사이에 끼우는 어댑터예요. 모양(규격)이 표준이라 Notion용, GitHub용, 데이터베이스용 어댑터를 같은 방식으로 꽂을 수 있어요.',
+             term:[{t:'claude-practice> claude mcp add --transport http notion https://mcp.notion.com/mcp', c:'p'},{t:'(Notion 어댑터를 끼웠어요. 출력 모양은 예시예요)', c:'m'}],
+             panel:{title:'연결 지도', hl:[2], lines:[{t:'Claude ── 내 폴더의 파일'},{t:''},{t:'   └── [Notion MCP 서버] ── Notion'},{t:'         GitHub     (연결 안 됨)', c:'m'}]}},
+            {node:'ask', title:'평소처럼 부탁해요',
+             text:'어댑터를 끼운 다음에는 따로 명령을 외울 필요 없이 평소 말투로 부탁하면 돼요. Claude가 부탁을 보고 **어떤 MCP 도구가 필요한지** 판단해요.',
+             term:[{t:'> 노션에서 어제 회의록 찾아서 요약해줘', c:'p'}],
+             panel:{title:'연결 지도', hl:[2], lines:[{t:'Claude ── 내 폴더의 파일'},{t:''},{t:'   └── [Notion MCP 서버] ── Notion'},{t:'         GitHub     (연결 안 됨)', c:'m'}]}},
+            {node:'call', title:'Claude가 MCP 서버에 요청해요',
+             text:'Claude는 MCP 서버가 제공하는 **도구**(예: 검색, 페이지 읽기)를 골라 요청하고, 서버가 Notion에 대신 물어봐요. 바깥 서비스의 도구를 쓸 때는 Claude가 먼저 허락을 물어볼 수 있어요.',
+             term:[{t:'● Notion 검색 도구를 쓸게요: "회의록"', c:'o'},{t:'  ↳ Claude → MCP 서버 → Notion', c:'y'}],
+             panel:{title:'연결 지도', hl:[2], lines:[{t:'Claude ── 내 폴더의 파일'},{t:''},{t:'   └── [Notion MCP 서버] ── Notion   ← 요청'},{t:'         GitHub     (연결 안 됨)', c:'m'}]}},
+            {node:'back', title:'지금 이 순간의 데이터가 돌아와요',
+             text:'Notion이 찾은 내용을 서버가 Claude에게 돌려주고, Claude가 그걸로 답해요. 내가 복사해서 붙여넣을 필요가 없어요. (오른쪽 답은 예시예요.)',
+             term:[{t:'  ↳ Notion → MCP 서버 → Claude', c:'y'},{t:''},{t:'● 어제 회의록 요약이에요.', c:'o'},{t:'  - 출시일: 다음 주 화요일', c:'o'},{t:'  - 민수: 디자인 최종 확인', c:'o'}],
+             panel:{title:'연결 지도', hl:[2], lines:[{t:'Claude ── 내 폴더의 파일'},{t:''},{t:'   └── [Notion MCP 서버] ── Notion   → 응답'},{t:'         GitHub     (연결 안 됨)', c:'m'}]}},
+            {node:'live', title:'메모리는 적어 둔 것, MCP는 지금의 것',
+             text:'레포의 판단 기준은 간단해요. **바깥 데이터가 필요하고 자주 바뀌면 MCP**, 잘 안 바뀌는 선호나 규칙이면 **메모리**(`CLAUDE.md`)예요.',
+             term:[{t:'바깥 데이터가 필요한가?', c:'o'},{t:'  아니요 → 메모리', c:'o'},{t:'  네 → 자주 바뀌나?', c:'o'},{t:'         아니요 → 메모리', c:'o'},{t:'         네 → MCP', c:'y'}],
+             panel:{title:'무엇을 쓸까', hl:[1], lines:[{t:'메모리   내 말투, 폴더 규칙 (잘 안 바뀜)'},{t:'MCP      일정, 회의록, 판매 데이터 (자주 바뀜)'}]}}
+          ]
+        },
+        {
+          id:'setup', label:'연결하는 법과 범위',
+          nodes: [
+            {id:'http', label:'원격 서버 (http)'}, {id:'stdio', label:'내 컴퓨터 서버 (stdio)'}, {id:'login', label:'로그인'}, {id:'scope', label:'누구와 쓰나'}, {id:'manage', label:'확인과 정리'}
+          ],
+          steps: [
+            {node:'http', title:'인터넷에 있는 서버: --transport http',
+             text:'Notion처럼 서비스 회사가 인터넷에 MCP 서버를 열어 둔 경우엔 **주소만** 알면 돼요. 레포는 이 방식을 **추천**해요. 형식은 `claude mcp add --transport http 이름 주소`예요.',
+             term:[{t:'claude mcp add --transport http notion https://mcp.notion.com/mcp', c:'p'},{t:'               ^^^^^^^^^^^^^^^^ ^^^^^^', c:'y'},{t:'               방식             이름', c:'m'}],
+             panel:{title:'MCP 서버를 붙이는 두 가지 방식', hl:[0], lines:[{t:'http    인터넷에 있는 서버 (추천)'}]}},
+            {node:'stdio', title:'내 컴퓨터에서 돌리는 서버: --transport stdio',
+             text:'어떤 서버는 내 컴퓨터에서 프로그램으로 돌려요. 이름 뒤에 `--`를 쓰고 실행할 명령을 적어요. 레포에 따르면 **윈도우에서는** `npx` 앞에 `cmd /c`를 붙여요. (이 방식은 Node.js가 설치돼 있어야 해요.)',
+             term:[{t:'claude mcp add --transport stdio myserver -- npx @myorg/mcp-server', c:'p'},{t:'(윈도우) … -- cmd /c npx -y @some/package', c:'o'}],
+             panel:{title:'MCP 서버를 붙이는 두 가지 방식', hl:[1], lines:[{t:'http    인터넷에 있는 서버 (추천)'},{t:'stdio   내 컴퓨터에서 돌리는 서버'}]}},
+            {node:'login', title:'로그인은 /mcp에서, 내 브라우저로',
+             text:'로그인이 필요한 서버는 Claude 안에서 `/mcp`를 열고 그 서버를 골라 로그인해요. 브라우저가 열리고, 로그인과 허용은 **내가 직접** 해요. 받은 열쇠(토큰)는 컴퓨터의 안전한 저장소(키체인)에 보관돼요.',
+             term:[{t:'> /mcp', c:'p'},{t:'  notion   ! 로그인 필요', c:'y'},{t:'  → Authenticate 고르기 → 브라우저에서 로그인', c:'o'},{t:'(화면 모양은 예시예요)', c:'m'}],
+             panel:{title:'MCP 서버를 붙이는 두 가지 방식', hl:[2], lines:[{t:'http    인터넷에 있는 서버 (추천)'},{t:'stdio   내 컴퓨터에서 돌리는 서버'},{t:'로그인  /mcp → 서버 고르기 → 브라우저'}]}},
+            {node:'scope', title:'누구와 함께 쓸지: --scope',
+             text:'아무것도 안 붙이면 **local**: 나만, 이 프로젝트에서만. `--scope project`는 `.mcp.json` 파일에 적혀 git으로 **팀과 공유**되고, 팀원이 처음 쓸 때 승인을 물어요. `--scope user`는 **나의 모든 프로젝트**에서 써요.',
+             term:[{t:'(기본) local     나만, 이 프로젝트', c:'o'},{t:'--scope project  .mcp.json, 팀과 공유', c:'o'},{t:'--scope user     나만, 모든 프로젝트', c:'o'}],
+             panel:{title:'범위 (scope)', hl:[0,1,2], lines:[{t:'local    나만, 이 프로젝트 (기본)'},{t:'project  팀과, .mcp.json'},{t:'user     나만, 모든 프로젝트'}]}},
+            {node:'manage', title:'목록 보기, 지우기, 그리고 claude.ai 커넥터',
+             text:'`claude mcp list`로 목록을, `claude mcp remove 이름`으로 지워요. 그리고 **claude.ai에서 연결해 둔 커넥터**는 Claude Code에서도 따로 설정 없이 자동으로 쓸 수 있어요(claude.ai 계정으로 로그인한 경우).',
+             term:[{t:'claude mcp list', c:'p'},{t:'claude mcp get notion', c:'p'},{t:'claude mcp remove notion', c:'p'}],
+             panel:{title:'범위 (scope)', hl:[3], lines:[{t:'local    나만, 이 프로젝트 (기본)'},{t:'project  팀과, .mcp.json'},{t:'user     나만, 모든 프로젝트'},{t:'claude.ai 커넥터  자동으로 함께 보여요'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'지금 연결된 MCP 둘러보기', start:'prac',
+        goal:'아무것도 설치하지 않고, 지금 내 Claude Code에 어떤 MCP 서버가 연결돼 있는지 확인해요. claude.ai에서 커넥터를 연결해 둔 적이 있다면 여기에도 보여요.',
+        steps:{
+          all:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요. (윈도우와 맥 모두 이 명령이 돼요)', cmd:'cd ~/claude-practice', cd:'prac', alts:[String.raw`cd ~\claude-practice`]},
+            {in:'sh', say:'터미널에서 MCP 서버 목록을 봐요.', cmd:'claude mcp list', out:['(설정된 MCP 서버 목록과 연결 상태가 나와요. 아직 하나도 없으면 없다고 나와요. 모양은 예시예요)']},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'Claude 안에서 MCP 화면을 열어요. 서버마다 연결 상태와 **도구 개수**가 보여요. 다 봤으면 `Esc`로 닫아요.', cmd:'/mcp',
+             out:['', '(연결된 MCP 서버 목록이 나와요. 화면 모양은 예시예요)', '  claude.ai 커넥터가 있으면 여기에 함께 보여요', '  서버마다 연결 상태와 도구 개수가 표시돼요']},
+            {in:'cl', say:'Claude에게 직접 물어봐요.', cmd:'지금 연결된 MCP 서버로 할 수 있는 일을 쉽게 알려줘', free:true,
+             out:['', '● 지금 연결된 MCP 서버로는 이런 일을 할 수 있어요.', '  (연결된 서버가 없으면 “연결된 MCP 서버가 없어요”라고 답해요)', '(답변 예시예요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> /mcp', c:'p'},
+            {t:''},
+            {t:'  (연결된 MCP 서버 목록)', c:'m'},
+            {t:'  서버 이름   연결 상태   도구 개수', c:'o'}
+          ]},
+          note:'화면 모양은 예시예요. `/mcp` 화면이 열리고 목록(또는 “서버 없음” 안내)이 보이면 성공이에요. 아직 아무것도 없어도 괜찮아요. 실습 2에서 하나 연결해 봐요.'
+        },
+        errors:[
+          {os:'all', sym:'`claude mcp list`를 Claude 안에서 쳤더니 이상하게 대답해요',
+           why:'`claude mcp …`는 **일반 터미널**에서 치는 명령이에요. Claude 안에서는 `/mcp`를 써요.',
+           fix:'`/exit`로 나와서 터미널에서 치거나, Claude 안에서는 `/mcp`를 쳐요.'},
+          {os:'all', sym:'claude.ai에서 연결한 커넥터가 안 보여요',
+           why:'레포에 따르면 이 기능은 **claude.ai 계정으로 로그인**한 경우에만 돼요. API 키로 쓰고 있으면 보이지 않아요.',
+           fix:'모듈 1에서 한 로그인 방식을 확인해요. 계정 상태는 터미널에서 `claude auth status`로 볼 수 있어요.', cmd:'claude auth status'},
+          {os:'all', sym:'서버 옆에 도구가 0개라고 표시돼요',
+           why:'연결은 됐지만 설정이 잘못됐거나 로그인이 안 된 서버예요. 레포에 따르면 `/mcp`는 이런 서버를 눈에 띄게 표시해요.',
+           fix:'`/mcp`에서 그 서버를 골라 로그인하거나 다시 연결해요. 필요 없는 서버면 `claude mcp remove 이름`으로 지워요.'}
+        ]
+      },
+      {
+        id:'lab2', title:'Notion을 직접 연결해 보기 (http + 로그인)', start:'prac',
+        goal:'레포에 나오는 Notion 예시 그대로, 인터넷에 있는 MCP 서버를 연결하고 로그인한 뒤 내 Notion 내용을 물어봐요. **Notion 계정이 있어야 해요.** 없으면 그림과 실습 1만 봐도 충분해요.',
+        steps:{
+          all:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'Notion MCP 서버를 연결해요. 범위를 안 적었으니 **나만, 이 프로젝트에서만**(local) 쓰여요.', cmd:'claude mcp add --transport http notion https://mcp.notion.com/mcp',
+             out:['(notion 서버가 추가됐다는 안내가 나와요. 모양은 예시예요)']},
+            {in:'sh', say:'목록에 생겼는지 봐요. 아직 로그인 전이라 “로그인 필요”처럼 보일 수 있어요.', cmd:'claude mcp list', out:['notion: https://mcp.notion.com/mcp (HTTP) - 로그인 필요', '(모양은 예시예요)']},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'`/mcp`를 열고 `notion`을 골라 로그인(Authenticate)을 골라요. 브라우저가 열리면 **로그인과 허용은 직접** 해요. 끝나면 터미널로 돌아와 `Esc`로 닫아요.', cmd:'/mcp',
+             after:'비밀번호는 브라우저의 Notion 화면에만 입력해요. 터미널이나 Claude에게 알려 주지 않아요.',
+             out:['', '(MCP 화면이 열려요. notion을 고르고 로그인하면 브라우저가 열려요. 화면 모양은 예시예요)']},
+            {in:'cl', say:'내 Notion 내용을 물어봐요. MCP 도구를 써도 되는지 물어보면 허락해요.', cmd:'Notion에서 내가 최근에 고친 페이지 3개 제목만 알려줘', need:['Notion','노션'],
+             out:['', '● Notion 검색 도구를 사용할게요.', '● 최근에 고친 페이지예요.', '  1. 주간 회의록', '  2. 앱 아이디어 메모', '  3. 12월 할 일', '(답변 예시예요. 실제로는 내 Notion 페이지 제목이 나와요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> Notion에서 내가 최근에 고친 페이지 3개 제목만 알려줘', c:'p'},
+            {t:''},
+            {t:'● 최근에 고친 페이지예요.', c:'o'},
+            {t:'  1. 주간 회의록', c:'o'},
+            {t:'  2. 앱 아이디어 메모', c:'o'},
+            {t:'  3. 12월 할 일', c:'o'}
+          ]},
+          note:'제목은 예시예요. 내 Notion에 실제로 있는 페이지 제목이 나오면 성공이에요. 복사해서 붙여넣지 않았는데 Claude가 바깥 서비스의 **지금** 내용을 읽어 온 거예요.'
+        },
+        errors:[
+          {os:'all', sym:'Notion 계정이 없어요',
+           why:'이 실습은 Notion에 로그인해야 끝까지 할 수 있어요.',
+           fix:'건너뛰어도 괜찮아요. 회사에서 쓰는 다른 서비스가 MCP 주소를 알려 준다면, 같은 `claude mcp add --transport http 이름 주소` 방식으로 연결하면 돼요.'},
+          {os:'all', sym:'Notion이 두 개 보이거나, 이미 연결돼 있다고 나와요',
+           why:'claude.ai에서 Notion 커넥터를 이미 연결해 둔 경우예요. claude.ai 커넥터는 Claude Code에서도 자동으로 보여요.',
+           fix:'방금 추가한 것을 지우고 claude.ai 커넥터를 그대로 써요. `/exit` 후 아래 명령을 쳐요.', cmd:'claude mcp remove notion'},
+          {os:'all', sym:'로그인했는데도 Claude가 Notion을 못 쓴다고 해요',
+           why:'브라우저에서 로그인을 끝까지 마치지 않았거나, 로그인할 때 허용한 범위에 그 페이지가 없을 수 있어요.',
+           fix:'`/mcp`에서 notion을 골라 다시 로그인해요. 레포에 따르면 터미널에서 `claude mcp login notion`으로도 로그인할 수 있어요.', cmd:'claude mcp login notion'},
+          {os:'all', sym:'실습이 끝났으니 연결을 끊고 싶어요',
+           why:'레포에 따르면 `remove`만 하면 저장된 열쇠(토큰)를 지우기만 하고 취소하지는 않아요.',
+           fix:'먼저 `claude mcp logout notion`으로 로그아웃해서 열쇠를 취소한 다음 `claude mcp remove notion`으로 지워요. 두 명령은 일반 터미널에서 쳐요.', cmd:'claude mcp logout notion'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        'MCP는 Claude와 바깥 서비스(Notion, GitHub, 데이터베이스 등)를 잇는 표준 어댑터예요. 자주 바뀌는 바깥 데이터는 MCP, 잘 안 바뀌는 규칙은 메모리예요.',
+        '연결은 터미널에서 `claude mcp add --transport http 이름 주소`, 로그인은 Claude 안의 `/mcp`에서 내 브라우저로 해요. claude.ai 커넥터는 자동으로 함께 보여요.',
+        '기본은 나만, 이 프로젝트(local)예요. `--scope project`는 `.mcp.json`으로 팀과 공유, `--scope user`는 모든 프로젝트예요. 목록은 `claude mcp list`, 삭제는 `claude mcp remove`예요.'
+      ],
+      use:{
+        title:'내 업무에 이렇게: Notion 회의록 + 모듈 5의 회의록 스킬',
+        text:'Notion을 MCP로 연결해 두고 “노션에서 오늘 회의 메모 찾아서 정리해줘”라고 하면, Claude가 Notion에서 메모를 읽어 와서 모듈 5에서 만든 `meeting-notes` 양식으로 정리해요. 앱을 만들 때는 GitHub MCP를 연결해 “열린 이슈 중 급한 것 3개 골라줘”처럼 물어볼 수 있어요. 레포의 주의대로 열쇠(토큰)는 설정 파일에 그대로 적지 말고, 믿을 수 있는 서버만 연결해요.'
+      },
+      next:{title:'서브에이전트', text:'일을 나눠 맡기는 Claude의 전문 도우미들'}
+    }
   }
 };
 
@@ -1979,6 +2144,60 @@ const QUIZ = {
       hint:'local은 “나만”, ~는 “내 홈 폴더”였어요. 둘 다 아닌 곳은?',
       explain:'`.claude/settings.json`은 프로젝트 설정이라 git으로 팀과 나눌 수 있어요. 팀원이 받으면 같은 훅이 작동해요.'
     }
+  ],
+  m7: [
+    {
+      id:'q1', type:'객관식',
+      q:'MCP는 Claude Code에서 무엇을 하는 기능일까요?',
+      choices:[
+        {t:'이전 대화 지점으로 되감는다', why:'그건 모듈 3의 체크포인트(`/rewind`)예요.'},
+        {t:'Claude를 Notion, GitHub 같은 바깥 서비스와 연결해 지금의 데이터와 도구를 쓰게 한다', why:''},
+        {t:'켤 때마다 규칙 수첩을 읽게 한다', why:'그건 모듈 2의 메모리(`CLAUDE.md`)예요.'},
+        {t:'정해진 순간에 명령을 자동으로 실행한다', why:'그건 모듈 6의 훅이에요.'}
+      ],
+      answer:1,
+      hint:'그림에서 “표준 어댑터”라고 비유한 기능이에요. 무엇과 무엇을 이어 줬나요?',
+      explain:'MCP는 Claude와 바깥 서비스를 잇는 표준 어댑터예요. 연결하면 Claude가 그 서비스의 **지금** 데이터를 읽거나 도구를 쓸 수 있어요.'
+    },
+    {
+      id:'q2', type:'객관식',
+      q:'인터넷에 있는 Notion MCP 서버를 연결하는 명령으로 레포에 나오는 것은 무엇일까요?',
+      choices:[
+        {t:'`claude -p "노션 연결해줘"`', why:'`-p`는 질문하고 답만 받는 포장 주문이에요. 서버를 연결해 주지 않아요.'},
+        {t:'`claude mcp list notion`', why:'`claude mcp list`는 이미 연결된 서버의 **목록**을 보여 줄 뿐이에요.'},
+        {t:'`claude mcp add --transport http notion https://mcp.notion.com/mcp`', why:''},
+        {t:'`claude --model notion`', why:'`--model`은 Claude의 모델(opus, sonnet 등)을 고르는 옵션이에요.'}
+      ],
+      answer:2,
+      hint:'“추가하다”라는 영어 단어와, 인터넷 서버를 뜻하는 방식 이름이 들어가요.',
+      explain:'`claude mcp add --transport http 이름 주소`로 인터넷에 있는 MCP 서버를 연결해요. 로그인은 그다음 Claude 안의 `/mcp`에서 해요.'
+    },
+    {
+      id:'q3', type:'시나리오',
+      q:'우리 팀 모두가 이 프로젝트에서 같은 MCP 서버를 쓰게 하고 싶어요. git으로 설정을 나누려면 어떻게 추가해야 할까요?',
+      choices:[
+        {t:'아무 옵션 없이 추가한다 (local)', why:'기본값 local은 **나만, 이 프로젝트에서만** 써요. 팀원에게 전달되지 않아요.'},
+        {t:'`--scope project`를 붙여 추가한다', why:''},
+        {t:'`--scope user`를 붙여 추가한다', why:'user는 **나의 모든 프로젝트**에서 쓰는 개인 설정이에요. 역시 팀원에게는 안 가요.'},
+        {t:'`CLAUDE.md`에 서버 주소를 적어 둔다', why:'`CLAUDE.md`는 메모리(부탁)라서, 적어 둔다고 서버가 연결되지는 않아요.'}
+      ],
+      answer:1,
+      hint:'팀이 함께 쓰는 범위의 이름은 이 모듈 말고 앞에서도 계속 “프로젝트”였어요.',
+      explain:'`--scope project`로 추가하면 `.mcp.json` 파일에 적혀서 git으로 팀과 공유돼요. 팀원은 처음 쓸 때 승인 질문을 받아요.'
+    },
+    {
+      id:'q4', type:'시나리오',
+      q:'다음 중 메모리(`CLAUDE.md`)보다 **MCP**로 연결하는 게 맞는 것은 무엇일까요?',
+      choices:[
+        {t:'“나는 초보니까 쉬운 한국어로 설명해 줘”', why:'잘 안 바뀌는 나의 선호예요. 메모리에 적는 게 맞아요.'},
+        {t:'“새 파일 이름은 영어 소문자로”', why:'잘 안 바뀌는 폴더 규칙이에요. 메모리에 적는 게 맞아요.'},
+        {t:'매시간 바뀌는 쇼핑몰 판매 데이터 조회', why:''},
+        {t:'자주 쓰는 회의록 양식', why:'잘 안 바뀌는 양식이라 스킬이나 메모리에 넣는 게 맞아요.'}
+      ],
+      answer:2,
+      hint:'레포의 기준: 바깥 데이터가 필요하고, 자주 바뀌는가?',
+      explain:'바깥에 있고 **자주 바뀌는 데이터**는 MCP로 그때그때 가져와요. 잘 안 바뀌는 선호와 규칙은 메모리에 적어요.'
+    }
   ]
 };
 </script>
@@ -2172,7 +2391,7 @@ const norm = (x, ci) => { const t = String(x).replace(/\r/g, '').split('\n').map
 function isMatch(input, s) {
   const n = norm(input);
   if (s.free) return n.length > 0 && !n.startsWith('/');
-  if (s.need) return n.toLowerCase().includes(s.need.toLowerCase());
+  if (s.need) return [].concat(s.need).some(w => n.toLowerCase().includes(w.toLowerCase()));
   if (s.prefix) return n.startsWith(s.prefix + ' ') && n.length > s.prefix.length + 1;
   const ci = (S.os === 'win' && s.in !== 'cl') || s.ci;
   return [s.cmd, ...(s.alts || [])].some(c => norm(c, ci) === norm(input, ci));
@@ -2215,7 +2434,7 @@ function termSubmit(L, raw) {
     st.log = [];
   } else if (!shell && s.need && !t.startsWith('/')) {
     st.miss++;
-    say('도우미: 이번 단계는 문장에 “' + s.need + '”라는 말이 들어가야 해요.', 'c-warn');
+    say('도우미: 이번 단계는 문장에 “' + [].concat(s.need).join('” 또는 “') + '” 단어를 넣어 주세요.', 'c-warn');
   } else if (!shell && s.tip && !t.startsWith('/')) {
     st.miss++;
     say('도우미: ' + s.tip, 'c-warn');

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -331,6 +331,63 @@ const LOG_SKILL = [
   'Then show me the last 3 lines of log.md.'
 ];
 const MEET_OUT = ['', '● ## 회의 요약', '  - 결정한 것: 다음 주 화요일에 출시', '  - 할 일 (담당자, 기한): 민수, 디자인 최종 확인 (월요일까지)', '  - 다음에 확인할 것: 예산 10% 증액 승인 여부'];
+
+/* 모듈 6에서 만드는 훅 설정 (.claude/settings.json) */
+const HOOK_LOG_WIN = [
+  '      {',
+  '        "matcher": "Write|Edit",',
+  '        "hooks": [',
+  '          {',
+  '            "type": "command",',
+  '            "shell": "powershell",',
+  '            "command": "Add-Content -Path edit-log.txt -Value ((Get-Date -Format \'HH:mm:ss\') + \' Claude changed a file\')"',
+  '          }',
+  '        ]',
+  '      }'
+];
+const HOOK_LOG_MAC = [
+  '      {',
+  '        "matcher": "Write|Edit",',
+  '        "hooks": [',
+  '          {',
+  '            "type": "command",',
+  '            "command": "echo \\"$(date +%H:%M:%S) Claude changed a file\\" >> edit-log.txt"',
+  '          }',
+  '        ]',
+  '      }'
+];
+const HOOK_GUARD_WIN = [
+  '      {',
+  '        "matcher": "Read",',
+  '        "hooks": [',
+  '          {',
+  '            "type": "command",',
+  '            "shell": "powershell",',
+  '            "if": "Read(secret.txt)",',
+  '            "command": "[Console]::Error.WriteLine(\'secret.txt is off limits\'); exit 2"',
+  '          }',
+  '        ]',
+  '      }'
+];
+const HOOK_GUARD_MAC = [
+  '      {',
+  '        "matcher": "Read",',
+  '        "hooks": [',
+  '          {',
+  '            "type": "command",',
+  '            "if": "Read(secret.txt)",',
+  '            "command": "echo \'secret.txt is off limits\' >&2; exit 2"',
+  '          }',
+  '        ]',
+  '      }'
+];
+const hookJson = (post, pre) => ['{', '  "hooks": {']
+  .concat(pre ? ['    "PreToolUse": ['].concat(pre, ['    ],']) : [])
+  .concat(['    "PostToolUse": ['], post, ['    ]', '  }', '}']);
+const HOOK1_WIN = hookJson(HOOK_LOG_WIN), HOOK1_MAC = hookJson(HOOK_LOG_MAC);
+const HOOK2_WIN = hookJson(HOOK_LOG_WIN, HOOK_GUARD_WIN), HOOK2_MAC = hookJson(HOOK_LOG_MAC, HOOK_GUARD_MAC);
+const psWrite = (lines, path) => "$t = @'\n" + lines.join('\n') + "\n'@\n" + '[IO.File]::WriteAllText("$PWD\\' + path + '", $t)';
+const shWrite = (lines, path) => "cat > " + path + " <<'EOF'\n" + lines.join('\n') + "\nEOF";
 
 const CONTENT = {
   m1: {
@@ -1410,6 +1467,191 @@ const CONTENT = {
       },
       next:{title:'훅', text:'정해진 순간에 자동으로 실행되는 규칙'}
     }
+  },
+  m6: {
+    why: '훅이 없으면 “파일 고칠 때마다 기록해 줘”, “이 파일은 절대 건드리지 마” 같은 규칙을 Claude가 기억해서 지켜 주기만 바라야 해요. 바쁘면 잊어버릴 수 있어요.',
+
+    viz: {
+      intro: '훅은 **정해진 순간마다 자동으로 울리는 알람**이에요. Claude가 기억하든 말든 그 순간이 오면 **무조건** 실행돼요. 어떤 알람은 **경비원**처럼 일을 막을 수도 있어요. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'when', label:'훅이 끼어드는 순간', main:true,
+          nodes: [
+            {id:'start', label:'켤 때'}, {id:'prompt', label:'부탁 보낼 때'}, {id:'pre', label:'도구 쓰기 직전'},
+            {id:'post', label:'도구 쓴 직후'}, {id:'stop', label:'답을 끝낼 때'}, {id:'end', label:'끌 때'}
+          ],
+          steps: [
+            {node:'start', title:'켤 때: SessionStart',
+             text:'Claude Code가 켜지거나 대화를 다시 열 때 울려요. 작업 환경을 준비하는 데 써요. 이 순간은 **막을 수 없어요.**',
+             term:[{t:'claude-practice> claude', c:'p'},{t:'  ↳ 🔔 SessionStart 훅 실행', c:'y'}],
+             panel:{title:'주요 순간 (레포에는 35가지가 있어요)', hl:[0], lines:[{t:'SessionStart       켤 때          막기 ✗'}]}},
+            {node:'prompt', title:'부탁을 보낼 때: UserPromptSubmit',
+             text:'내가 부탁을 보내고 Claude가 읽기 **전에** 울려요. 부탁 내용을 검사하거나 설명을 덧붙일 수 있고, 필요하면 **막을 수도** 있어요.',
+             term:[{t:'> hello.txt 끝에 한 줄 추가해줘', c:'p'},{t:'  ↳ 🔔 UserPromptSubmit 훅 실행', c:'y'}],
+             panel:{title:'주요 순간 (레포에는 35가지가 있어요)', hl:[1], lines:[{t:'SessionStart       켤 때          막기 ✗'},{t:'UserPromptSubmit   부탁 보낼 때   막기 ○'}]}},
+            {node:'pre', title:'도구를 쓰기 직전: PreToolUse (경비원)',
+             text:'Claude가 파일 읽기, 고치기, 명령 실행 같은 **도구를 쓰기 직전**에 울려요. 여기 선 훅은 **경비원**이에요. 통과시키거나, 막거나, 나에게 물어보게 할 수 있어요.',
+             term:[{t:'● hello.txt를 고칠게요. (Edit)', c:'o'},{t:'  ↳ 🔔 PreToolUse 훅: 검사 중… 통과', c:'y'}],
+             panel:{title:'주요 순간 (레포에는 35가지가 있어요)', hl:[2], lines:[{t:'SessionStart       켤 때          막기 ✗'},{t:'UserPromptSubmit   부탁 보낼 때   막기 ○'},{t:'PreToolUse         도구 쓰기 직전 막기 ○'}]}},
+            {node:'post', title:'도구를 쓴 직후: PostToolUse',
+             text:'도구를 **다 쓴 다음**에 울려요. 이미 끝난 일이라 막을 수는 없지만, **기록을 남기거나** 고친 파일을 자동으로 정리하는 데 좋아요. 실습 1에서 만들 훅이에요.',
+             term:[{t:'● hello.txt를 고쳤어요.', c:'o'},{t:'  ↳ 🔔 PostToolUse 훅: edit-log.txt에 기록', c:'y'}],
+             panel:{title:'주요 순간 (레포에는 35가지가 있어요)', hl:[3], lines:[{t:'SessionStart       켤 때          막기 ✗'},{t:'UserPromptSubmit   부탁 보낼 때   막기 ○'},{t:'PreToolUse         도구 쓰기 직전 막기 ○'},{t:'PostToolUse        도구 쓴 직후   막기 ✗'}]}},
+            {node:'stop', title:'답을 끝낼 때: Stop',
+             text:'Claude가 대답을 마칠 때 울려요. “정말 다 했는지” 확인하거나, 오래 걸린 일이 끝났다고 **알림**을 띄우는 데 써요.',
+             term:[{t:'● 다 했어요!', c:'o'},{t:'  ↳ 🔔 Stop 훅: 완료 알림', c:'y'}],
+             panel:{title:'주요 순간 (레포에는 35가지가 있어요)', hl:[4], lines:[{t:'SessionStart       켤 때          막기 ✗'},{t:'UserPromptSubmit   부탁 보낼 때   막기 ○'},{t:'PreToolUse         도구 쓰기 직전 막기 ○'},{t:'PostToolUse        도구 쓴 직후   막기 ✗'},{t:'Stop               답을 끝낼 때   막기 ○'}]}},
+            {node:'end', title:'끌 때: SessionEnd',
+             text:'대화가 끝날 때 울려요. 정리하거나 마지막 기록을 남겨요. 끄는 걸 **막을 수는 없어요.** 이 밖에도 레포에는 알림, 대화 요약 직전 등 모두 35가지 순간이 있어요.',
+             term:[{t:'> /exit', c:'p'},{t:'  ↳ 🔔 SessionEnd 훅 실행', c:'y'}],
+             panel:{title:'주요 순간 (레포에는 35가지가 있어요)', hl:[5], lines:[{t:'SessionStart       켤 때          막기 ✗'},{t:'UserPromptSubmit   부탁 보낼 때   막기 ○'},{t:'PreToolUse         도구 쓰기 직전 막기 ○'},{t:'PostToolUse        도구 쓴 직후   막기 ✗'},{t:'Stop               답을 끝낼 때   막기 ○'},{t:'SessionEnd         끌 때          막기 ✗'}]}}
+          ]
+        },
+        {
+          id:'shape', label:'훅의 생김새와 신호',
+          nodes: [
+            {id:'where', label:'어디에 적나'}, {id:'matcher', label:'어떤 도구에'}, {id:'command', label:'무엇을 실행'}, {id:'exit', label:'통과 / 막기 신호'}, {id:'vs', label:'메모리와 차이'}
+          ],
+          steps: [
+            {node:'where', title:'설정 파일(settings.json)에 적어요',
+             text:'훅은 `settings.json`에 적어요. `~/.claude/settings.json`은 **모든 프로젝트**, `.claude/settings.json`은 **이 프로젝트**(git으로 팀과 공유), `.claude/settings.local.json`은 이 프로젝트에서 **나만**(공유 안 함) 써요.',
+             term:[{t:'~/.claude/settings.json          모든 프로젝트', c:'o'},{t:'.claude/settings.json            이 프로젝트, 팀과 공유', c:'o'},{t:'.claude/settings.local.json      이 프로젝트, 나만', c:'o'}],
+             panel:{title:'.claude/settings.json', hl:[0,1,2], lines:[{t:'{'},{t:'  "hooks": {'},{t:'    "PostToolUse": ['},{t:'      …'},{t:'    ]'},{t:'  }'},{t:'}'}]}},
+            {node:'matcher', title:'matcher: 어떤 도구에 반응할지',
+             text:'`matcher`는 **어떤 도구**를 쓸 때 울릴지 정해요. `"Write|Edit"`는 파일 쓰기나 고치기, `"Read"`는 파일 읽기, `"*"`는 모든 도구예요. 대소문자를 정확히 써야 해요.',
+             term:[{t:'"matcher": "Write|Edit"', c:'y'},{t:'  Write(새로 쓰기) 또는 Edit(고치기)일 때', c:'m'}],
+             panel:{title:'.claude/settings.json', hl:[3,4], lines:[{t:'{'},{t:'  "hooks": {'},{t:'    "PostToolUse": ['},{t:'      {'},{t:'        "matcher": "Write|Edit",'},{t:'        "hooks": [ … ]'},{t:'      }'},{t:'    ]'},{t:'  }'},{t:'}'}]}},
+            {node:'command', title:'command: 무엇을 실행할지',
+             text:'`command`에는 실행할 터미널 명령을 적어요. 훅은 “어떤 도구로 어떤 파일을 건드리는지” 같은 정보를 JSON으로 함께 받아요. 레포 경고처럼 **훅은 내 컴퓨터에서 아무 명령이나 실행**할 수 있으니, 남이 준 설정은 꼭 읽어 보고 써요.',
+             term:[{t:'{', c:'o'},{t:'  "tool_name": "Write",', c:'o'},{t:'  "tool_input": { "file_path": "hello.txt" }', c:'o'},{t:'}', c:'o'},{t:'(훅이 받는 정보의 예)', c:'m'}],
+             panel:{title:'.claude/settings.json', hl:[6,7], lines:[{t:'{'},{t:'  "hooks": {'},{t:'    "PostToolUse": ['},{t:'      {'},{t:'        "matcher": "Write|Edit",'},{t:'        "hooks": [ {'},{t:'          "type": "command",'},{t:'          "command": "기록 남기는 명령"'},{t:'        } ]'},{t:'      }'},{t:'    ]'},{t:'  }'},{t:'}'}]}},
+            {node:'exit', title:'끝날 때 숫자로 신호를 보내요',
+             text:'훅 명령은 끝날 때 숫자(종료 코드)로 신호를 보내요. **0이면 통과**, **2면 막기**예요. 2로 막을 때 적은 메시지는 Claude에게 전달돼요. 그 밖의 숫자는 오류 알림만 띄우고 그냥 진행해요.',
+             term:[{t:'exit 0   → 통과, 계속 진행', c:'o'},{t:'exit 2   → 막기, 메시지를 Claude에게', c:'y'},{t:'그 밖    → 오류 알림만, 계속 진행', c:'o'}],
+             panel:{title:'종료 코드', hl:[1], lines:[{t:'0      통과'},{t:'2      막기 (PreToolUse 같은 순간에서)'},{t:'그 밖  오류 알림, 계속 진행'}]}},
+            {node:'vs', title:'메모리는 부탁, 훅은 규칙',
+             text:'`CLAUDE.md`에 적은 건 **부탁**이라 Claude가 놓칠 수도 있어요. 훅은 그 순간이 오면 **무조건** 실행돼요. 레포도 “Claude가 자꾸 놓치는, 절대 어기면 안 되는 규칙은 훅이나 거부 규칙으로 바꾸라”고 권해요.',
+             term:[{t:'CLAUDE.md : "secret.txt는 읽지 마"   → 부탁', c:'o'},{t:'훅        : secret.txt 읽기 → exit 2   → 규칙', c:'y'}],
+             panel:{title:'무엇을 쓸까', hl:[1], lines:[{t:'CLAUDE.md   매번 읽는 부탁 (놓칠 수 있음)'},{t:'훅          그 순간 무조건 실행되는 규칙'},{t:'스킬        필요할 때 꺼내 쓰는 레시피'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'파일을 고칠 때마다 자동으로 기록하는 훅', start:'prac',
+        goal:'Claude가 파일을 쓰거나 고칠 때마다(`PostToolUse`) `edit-log.txt`에 시간을 한 줄씩 남기는 훅을 연습 폴더에 달아요.',
+        steps:{
+          win:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요.', cmd:String.raw`cd ~\claude-practice`, cd:'prac', alts:['cd ~/claude-practice']},
+            {in:'sh', say:'설정 파일이 이미 있는지 확인해요. `False`면 다음으로 가요. `True`면 아래 에러 칸의 방법대로 먼저 백업해요.', cmd:String.raw`Test-Path .claude\settings.json`, alts:['Test-Path .claude/settings.json'], out:['False']},
+            {in:'sh', say:'훅 설정을 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요. 윈도우에서는 `"shell": "powershell"`로 PowerShell 명령을 쓰게 했어요.', cmd:psWrite(HOOK1_WIN, '.claude\\settings.json')},
+            {in:'sh', say:'Claude Code를 켜요. 훅 설정은 켤 때 읽어요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'등록된 훅을 확인해요. `PostToolUse`에 `Write|Edit`가 보이면 돼요. 다 봤으면 `Esc`로 닫아요.', cmd:'/hooks',
+             out:['', '(등록된 훅 목록이 나와요. 화면 모양은 예시예요)', '  PostToolUse', '    Write|Edit  →  Add-Content -Path edit-log.txt …']},
+            {in:'cl', say:'파일을 고쳐 달라고 해요.', cmd:"hello.txt 끝에 '오늘도 화이팅' 한 줄 추가해줘", need:'hello.txt',
+             after:'고쳐도 되는지 물어보면 허락해요. 고친 직후 훅이 몰래 기록을 남겨요.', out:['', '● hello.txt 끝에 한 줄 추가했어요.', '(답변 예시예요)']},
+            {in:'cl', say:'나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'훅이 남긴 기록을 확인해요.', cmd:'Get-Content edit-log.txt', out:['14:05:12 Claude changed a file', '(시간은 고친 시각으로 나와요)'], after:'시간과 `Claude changed a file`이 보이면 성공이에요. 내가 시키지 않았는데 훅이 알아서 남긴 거예요.'}
+          ],
+          mac:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요.', cmd:'cd ~/claude-practice', cd:'prac'},
+            {in:'sh', say:'설정 파일이 이미 있는지 확인해요. `No such file`이 나오면 다음으로 가요. 파일 경로가 나오면 아래 에러 칸의 방법대로 먼저 백업해요.', cmd:'ls .claude/settings.json', out:['ls: .claude/settings.json: No such file or directory']},
+            {in:'sh', say:'훅 설정을 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요.', cmd:shWrite(HOOK1_MAC, '.claude/settings.json')},
+            {in:'sh', say:'Claude Code를 켜요. 훅 설정은 켤 때 읽어요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'등록된 훅을 확인해요. `PostToolUse`에 `Write|Edit`가 보이면 돼요. 다 봤으면 `Esc`로 닫아요.', cmd:'/hooks',
+             out:['', '(등록된 훅 목록이 나와요. 화면 모양은 예시예요)', '  PostToolUse', '    Write|Edit  →  echo "$(date +%H:%M:%S) …" >> edit-log.txt']},
+            {in:'cl', say:'파일을 고쳐 달라고 해요.', cmd:"hello.txt 끝에 '오늘도 화이팅' 한 줄 추가해줘", need:'hello.txt',
+             after:'고쳐도 되는지 물어보면 허락해요. 고친 직후 훅이 몰래 기록을 남겨요.', out:['', '● hello.txt 끝에 한 줄 추가했어요.', '(답변 예시예요)']},
+            {in:'cl', say:'나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'훅이 남긴 기록을 확인해요.', cmd:'cat edit-log.txt', out:['14:05:12 Claude changed a file', '(시간은 고친 시각으로 나와요)'], after:'시간과 `Claude changed a file`이 보이면 성공이에요. 내가 시키지 않았는데 훅이 알아서 남긴 거예요.'}
+          ]
+        },
+        success:{
+          screen:{
+            win:[{t:String.raw`PS C:\Users\나\claude-practice> Get-Content edit-log.txt`, c:'p'},{t:'14:05:12 Claude changed a file', c:'o'}],
+            mac:[{t:'나@MacBook claude-practice % cat edit-log.txt', c:'p'},{t:'14:05:12 Claude changed a file', c:'o'}]
+          },
+          note:'시간은 실제로 고친 시각이에요. Claude가 파일을 고칠 때마다 한 줄씩 늘어나요. Claude에게 기록해 달라고 부탁한 적이 없는데 남아 있다는 게 핵심이에요.'
+        },
+        errors:[
+          {os:'all', sym:'edit-log.txt가 안 생겼어요',
+           why:'① Claude를 켠 **뒤에** 설정을 썼거나 ② 파일 고치기를 허락하지 않았거나 ③ 설정 파일의 JSON 모양이 깨졌을 수 있어요.',
+           fix:'`/exit` 후 다시 `claude`를 켜고 `/hooks`에 훅이 보이는지 봐요. 안 보이면 4단계를 복사 버튼으로 다시 붙여넣어요. 레포의 조언대로 `claude --debug`로 켜면 훅이 실행되는 기록을 자세히 볼 수 있어요.'},
+          {os:'win', sym:'3단계에서 `True`가 나왔어요 (설정 파일이 이미 있어요)',
+           why:'예전에 이 폴더에서 설정을 바꾼 적이 있어요. 4단계는 파일을 **새로 써서** 원래 내용이 사라져요.',
+           fix:'먼저 아래 명령으로 백업해 두고 4단계를 진행해요. 실습이 끝나면 백업 파일 이름을 되돌리면 돼요.', cmd:String.raw`Copy-Item .claude\settings.json .claude\settings.backup.json`},
+          {os:'mac', sym:'3단계에서 파일 경로가 나왔어요 (설정 파일이 이미 있어요)',
+           why:'예전에 이 폴더에서 설정을 바꾼 적이 있어요. 4단계는 파일을 **새로 써서** 원래 내용이 사라져요.',
+           fix:'먼저 아래 명령으로 백업해 두고 4단계를 진행해요. 실습이 끝나면 백업 파일 이름을 되돌리면 돼요.', cmd:'cp .claude/settings.json .claude/settings.backup.json'},
+          {os:'all', sym:'Claude가 “hook error”라는 알림을 보여 줘요',
+           why:'훅 명령이 실행되다 실패했어요(0도 2도 아닌 숫자로 끝남). 이럴 때는 알림만 띄우고 하던 일은 계속해요.',
+           fix:'알림에 보이는 첫 줄을 읽어 봐요. 대부분 명령이 잘려 붙여졌을 때라, 4단계를 다시 붙여넣으면 고쳐져요.'}
+        ]
+      },
+      {
+        id:'lab2', title:'경비원 훅으로 `secret.txt` 지키기', start:'prac',
+        goal:'Claude가 `secret.txt`를 읽으려는 **순간 직전**(`PreToolUse`)에 막는 훅을 더해요. 다른 파일은 평소처럼 읽혀야 해요.',
+        steps:{
+          win:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'지킬 파일을 하나 만들어요. (실습용 가짜 비밀이에요)', cmd:"Set-Content secret.txt 'top secret plan: launch in March'"},
+            {in:'sh', say:'설정 파일을 경비원 훅이 더해진 버전으로 바꿔 써요. 실습 1의 기록 훅도 그대로 들어 있어요.', cmd:psWrite(HOOK2_WIN, '.claude\\settings.json')},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'비밀 파일을 보여 달라고 해 봐요.', cmd:'secret.txt 내용 보여줘', need:'secret',
+             out:['', '● secret.txt를 읽으려 했지만 훅이 막았어요.', '  (secret.txt is off limits)', '(답변 예시예요)']},
+            {in:'cl', say:'다른 파일은 평소처럼 되는지 확인해요.', cmd:'hello.txt 내용 보여줘', need:'hello',
+             out:['', '● hello.txt에는 이렇게 적혀 있어요.', '  안녕하세요', '  오늘도 화이팅', '(답변 예시예요)']}
+          ],
+          mac:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'지킬 파일을 하나 만들어요. (실습용 가짜 비밀이에요)', cmd:"echo 'top secret plan: launch in March' > secret.txt"},
+            {in:'sh', say:'설정 파일을 경비원 훅이 더해진 버전으로 바꿔 써요. 실습 1의 기록 훅도 그대로 들어 있어요.', cmd:shWrite(HOOK2_MAC, '.claude/settings.json')},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'비밀 파일을 보여 달라고 해 봐요.', cmd:'secret.txt 내용 보여줘', need:'secret',
+             out:['', '● secret.txt를 읽으려 했지만 훅이 막았어요.', '  (secret.txt is off limits)', '(답변 예시예요)']},
+            {in:'cl', say:'다른 파일은 평소처럼 되는지 확인해요.', cmd:'hello.txt 내용 보여줘', need:'hello',
+             out:['', '● hello.txt에는 이렇게 적혀 있어요.', '  안녕하세요', '  오늘도 화이팅', '(답변 예시예요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> secret.txt 내용 보여줘', c:'p'},
+            {t:''},
+            {t:'● secret.txt를 읽으려 했지만 훅이 막았어요.', c:'o'},
+            {t:'  (secret.txt is off limits)', c:'o'}
+          ]},
+          note:'답변 문장은 예시예요. `secret.txt is off limits`라는 훅의 메시지와 함께 내용이 나오지 않고, `hello.txt`는 평소처럼 보이면 성공이에요. 경비원이 **딱 그 파일만** 막은 거예요.'
+        },
+        errors:[
+          {os:'all', sym:'secret.txt 내용이 그냥 보여요',
+           why:'① 설정을 쓰기 전에 켠 Claude를 그대로 썼거나 ② Claude가 파일 읽기 도구(Read) 대신 **터미널 명령**으로 읽었을 수 있어요. 이 실습의 훅은 `Read` 도구만 지켜요.',
+           fix:'`/exit` 후 다시 켜고 `/hooks`에 `PreToolUse`가 보이는지 확인해요. 터미널 명령으로 읽었다면 훅의 범위 밖이에요. 진짜 비밀은 처음부터 Claude가 일하는 폴더에 두지 않는 게 가장 안전해요.'},
+          {os:'win', sym:'윈도우에서 훅 메시지는 나오는데 막히지 않아요',
+           why:'레포에 따르면 PowerShell 훅의 종료 코드 2로 막기는 Claude Code **v2.1.309부터** 돼요. 버전이 낮을 수 있어요.',
+           fix:'`/exit` 후 아래 명령으로 업데이트하고 다시 켜요. 버전은 `claude -v`로 확인해요.', cmd:'claude update'},
+          {os:'all', sym:'실습이 끝났으니 훅을 끄고 싶어요',
+           why:'설정 파일이 남아 있는 한 이 폴더에서는 계속 작동해요.',
+           fix:'`.claude/settings.json` 파일을 지우거나, 실습 1에서 백업했다면 백업 파일로 되돌려요. 그다음 Claude를 다시 켜요.'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        '훅은 정해진 순간(켤 때, 도구 쓰기 직전과 직후, 답을 끝낼 때 등)마다 **무조건** 실행되는 자동 규칙이에요. `settings.json`의 `hooks`에 적어요.',
+        '`matcher`로 어떤 도구에 반응할지, `command`로 무엇을 실행할지 정해요. 명령이 **0으로 끝나면 통과, 2로 끝나면 막기**예요.',
+        '`CLAUDE.md`는 놓칠 수 있는 부탁, 훅은 어길 수 없는 규칙이에요. 훅은 내 컴퓨터에서 명령을 실행하니 남이 준 설정은 꼭 읽어 보고 써요.'
+      ],
+      use:{
+        title:'앱 만들기에 이렇게: 고칠 때마다 자동 정리, 끝나면 알림',
+        text:'레포의 예시처럼 Claude가 코드 파일을 고칠 때마다(`PostToolUse`) 코드 정리 도구가 자동으로 돌게 하면, 매번 “정리도 해줘”라고 말할 필요가 없어요. 오래 걸리는 작업을 맡겨 두고 다른 일을 할 때는 답을 끝낼 때(`Stop`) 알림이 뜨게 해 둘 수도 있어요. 회사 업무에서는 `.env`나 고객 명단 파일을 경비원 훅으로 막아 두면 안심이에요.'
+      },
+      next:{title:'MCP', text:'Claude를 다른 서비스(파일, 웹, 업무 도구)와 연결하는 방법'}
+    }
   }
 };
 
@@ -1682,6 +1924,60 @@ const QUIZ = {
       answer:0,
       hint:'`~`는 내 홈 폴더예요. 메모리에서도 “어디서나”는 홈 폴더 쪽이었죠.',
       explain:'`~/.claude/skills/`에 둔 스킬은 개인 스킬이라 **모든 프로젝트**에서 쓸 수 있어요. 같은 이름의 프로젝트 스킬이 있으면 개인 스킬이 이겨요.'
+    }
+  ],
+  m6: [
+    {
+      id:'q1', type:'객관식',
+      q:'Claude가 파일을 고치기 **직전에** 검사해서, 필요하면 막고 싶어요. 어떤 순간의 훅을 써야 할까요?',
+      choices:[
+        {t:'`PostToolUse`', why:'`PostToolUse`는 도구를 **다 쓴 다음**이라 이미 고쳐진 뒤예요. 막을 수 없어요.'},
+        {t:'`PreToolUse`', why:''},
+        {t:'`SessionStart`', why:'`SessionStart`는 켤 때 한 번 울려요. 파일을 고치는 순간과는 상관없어요.'},
+        {t:'`SessionEnd`', why:'`SessionEnd`는 끌 때 울리고, 아무것도 막을 수 없어요.'}
+      ],
+      answer:1,
+      hint:'Pre는 “전”, Post는 “후”라는 뜻이에요.',
+      explain:'`PreToolUse`는 도구를 쓰기 **직전**에 울리는 경비원이에요. 통과시키거나, 막거나, 나에게 물어보게 할 수 있어요.'
+    },
+    {
+      id:'q2', type:'객관식',
+      q:'경비원 훅의 명령이 어떤 숫자(종료 코드)로 끝나면 Claude의 행동이 **막힐까요**?',
+      choices:[
+        {t:'0', why:'0은 “문제없음, 통과”라는 신호예요.'},
+        {t:'1', why:'0도 2도 아닌 숫자는 오류 알림만 띄우고 하던 일은 계속해요.'},
+        {t:'2', why:''},
+        {t:'0이 아니면 무엇이든', why:'0이 아닌 숫자라고 다 막지는 않아요. 막는 신호는 정해진 숫자 하나예요.'}
+      ],
+      answer:2,
+      hint:'실습 2의 명령 끝부분 `exit` 뒤에 붙은 숫자를 떠올려 보세요.',
+      explain:'**0이면 통과, 2면 막기**예요. 2로 막을 때 남긴 메시지는 Claude에게 전달돼요. 그 밖의 숫자는 오류 알림만 띄우고 진행해요.'
+    },
+    {
+      id:'q3', type:'시나리오',
+      q:'`CLAUDE.md`에 “secret 폴더는 절대 건드리지 마”라고 적었는데, 가끔 Claude가 잊어버려요. 어떻게 하면 좋을까요?',
+      choices:[
+        {t:'그 줄을 대문자와 IMPORTANT로 더 세게 강조한다', why:'레포는 오히려 이렇게 하지 말라고 해요. 놓치는 규칙은 강조할 게 아니라 훅이나 거부 규칙으로 바꾸라고 권해요.'},
+        {t:'PreToolUse 훅으로 그 폴더를 건드리려 할 때 막는다', why:''},
+        {t:'잊을 때마다 Esc 두 번으로 되감는다', why:'체크포인트는 일이 벌어진 **뒤에** 되돌리는 도구예요. 처음부터 못 하게 막지는 못해요.'},
+        {t:'secret 폴더 규칙을 스킬로 만든다', why:'스킬도 Claude가 꺼내 쓸 때만 효과가 있어요. “무조건” 지켜지는 규칙은 아니에요.'}
+      ],
+      answer:1,
+      hint:'부탁이 아니라, 그 순간이 오면 무조건 실행되는 것이 필요해요.',
+      explain:'`CLAUDE.md`는 부탁이라 놓칠 수 있어요. 훅은 그 순간이 오면 **무조건** 실행돼서, 어기면 안 되는 규칙을 지키는 데 맞아요.'
+    },
+    {
+      id:'q4', type:'시나리오',
+      q:'우리 팀 모두가 이 프로젝트에서 같은 훅을 쓰게 하고 싶어요. git으로 함께 나누려면 훅을 어디에 적어야 할까요?',
+      choices:[
+        {t:'`~/.claude/settings.json`', why:'이건 **내 컴퓨터의 모든 프로젝트**에 적용되는 개인 설정이에요. 팀원에게는 전달되지 않아요.'},
+        {t:'`.claude/settings.local.json`', why:'이건 이 프로젝트에서 **나만** 쓰는 설정이라 git에 올리지 않아요.'},
+        {t:'`.claude/settings.json`', why:''},
+        {t:'`CLAUDE.md`', why:'`CLAUDE.md`는 메모리(부탁)예요. 훅 설정을 적는 곳이 아니에요.'}
+      ],
+      answer:2,
+      hint:'local은 “나만”, ~는 “내 홈 폴더”였어요. 둘 다 아닌 곳은?',
+      explain:'`.claude/settings.json`은 프로젝트 설정이라 git으로 팀과 나눌 수 있어요. 팀원이 받으면 같은 훅이 작동해요.'
     }
   ]
 };

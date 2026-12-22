@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기), 고급 기능(계획 모드 /plan, 권한 모드, /effort, /loop) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -424,6 +424,21 @@ const REVIEW_OUT = [
 const REVIEW_FIX_OUT = [
   '', '● notice.txt를 고칠게요. (수정해도 되는지 물어보면 허락해요)',
   '● 어려운 말을 쉽게 바꾸고, 날짜와 연락처 자리는 빈칸으로 표시했어요.', '(답변 예시예요)'
+];
+
+/* 모듈 9 실습 단계 (윈도우와 맥이 거의 같아서 함수 하나로 만들어요) */
+const PLAN_STEPS = win => [
+  {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+  {in:'sh', say:'연습 폴더로 가요.', cmd: win ? String.raw`cd ~\claude-practice` : 'cd ~/claude-practice', cd:'prac', alts:['cd ~/claude-practice']},
+  {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+  {in:'cl', say:'`/plan` 뒤에 만들고 싶은 것을 적어요. Claude는 **계획서만** 써요.', cmd:'/plan 나를 소개하는 웹페이지 intro.html을 만들어줘. 이름, 하는 일, 취미 칸이 있고 흰 바탕에 깔끔하게', prefix:'/plan',
+   out:['', '● 계획을 세웠어요. (아직 파일은 만들지 않았어요)', '  1. intro.html 파일 하나로 만들기', '  2. 이름, 하는 일, 취미 세 칸 넣기', '  3. 흰 바탕, 휴대폰에서도 잘 보이게', '  이 계획대로 진행할까요?', '(계획서와 화면 모양은 예시예요)']},
+  {in:'cl', say:'계획을 읽고 **고칠 점**을 말해요. 선택 메뉴가 떠 있으면 계속 계획하거나 의견을 적는 항목을 고른 뒤 써요.', cmd:'계획을 바꿔줘. 취미 칸은 빼고 대신 연락처 칸을 넣어줘', need:['계획', '연락처', '취미'],
+   out:['', '● 계획을 고쳤어요.', '  2. 이름, 하는 일, 연락처 세 칸 넣기', '  이 계획대로 진행할까요?', '(답변 예시예요)']},
+  {in:'cl', say:'마음에 들면 승인해요. 선택 메뉴가 있으면 **승인(Yes)** 항목을 고르고, 없으면 이렇게 말해요.', cmd:'좋아, 이 계획대로 진행해줘', need:['진행', '좋아'],
+   out:['', '● 계획대로 intro.html을 만들게요. (만들어도 되는지 물어보면 허락해요)', '● 다 만들었어요.', '(답변 예시예요)']},
+  {in:'cl', say:'다 만들었으면 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+  {in:'sh', say:'만든 웹페이지를 브라우저로 열어 봐요.', cmd: win ? 'Start-Process intro.html' : 'open intro.html', alts: win ? [String.raw`Start-Process .\intro.html`, 'start intro.html', 'ii intro.html'] : ['open ./intro.html'], out:['(브라우저에 내 소개 페이지가 열려요)']}
 ];
 
 const CONTENT = {
@@ -2058,6 +2073,226 @@ const CONTENT = {
       },
       next:{title:'고급 기능', text:'계획 먼저 세우기, 권한 조절 등 Claude Code를 더 깊게 쓰는 법'}
     }
+  },
+  m9: {
+    why: '이 기능들을 모르면 Claude가 엉뚱한 방향으로 다 만든 뒤에야 알아차리거나, 반대로 사소한 일마다 허락 버튼을 누르게 돼요.',
+
+    viz: {
+      intro: '레포의 고급 기능은 30가지가 넘어요. 그중 처음 쓰는 사람에게 도움이 큰 **계획 모드, 권한 모드, 시간 절약 기능**만 골랐어요. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'plan', label:'계획 모드', main:true,
+          nodes: [
+            {id:'rush', label:'바로 시작하면'}, {id:'on', label:'계획 모드 켜기'}, {id:'read', label:'읽기만 하기'},
+            {id:'draft', label:'계획서'}, {id:'fix', label:'고치기'}, {id:'go', label:'승인하고 만들기'}
+          ],
+          steps: [
+            {node:'rush', title:'설계도 없이 공사부터 하면',
+             text:'큰 일을 바로 시키면 Claude가 **짐작으로** 만들기 시작해요. 집 공사로 치면 설계도 없이 벽부터 세우는 거예요. 다 짓고 나서 “방이 하나 더 필요했는데”라고 하면 다시 뜯어야 해요.',
+             term:[{t:'> 소개 웹페이지 만들어줘', c:'p'},{t:''},{t:'● 파일 5개를 만들었어요.', c:'o'},{t:'> 한 페이지면 됐는데…', c:'p'}],
+             panel:{title:'내 폴더', hl:[0,1,2], lines:[{t:'index.html     새로 생김'},{t:'style.css      새로 생김'},{t:'그 밖의 파일 3개'}]}},
+            {node:'on', title:'/plan으로 설계부터 시켜요',
+             text:'부탁 앞에 `/plan`을 붙이면 **계획 모드**로 들어가요. 켤 때부터 계획 모드로 시작하려면 `claude --permission-mode plan`을 써요.',
+             term:[{t:'> /plan 소개 웹페이지 intro.html 만들어줘', c:'p'},{t:''},{t:'  (계획 모드)', c:'y'}],
+             panel:{title:'내 폴더', hl:[], lines:[{t:'(바뀐 것 없음)', c:'m'}]}},
+            {node:'read', title:'계획하는 동안에는 파일을 못 고쳐요',
+             text:'계획 모드에서 Claude는 내 파일을 **읽고 생각하기만** 해요. 레포에 따르면 다른 설정에서 수정을 허락해 두었더라도 계획 모드에서는 파일 수정이 막혀요. 그래서 마음 놓고 큰 일을 물어볼 수 있어요.',
+             term:[{t:'● 폴더를 살펴보는 중…', c:'o'},{t:'● CLAUDE.md의 규칙을 확인했어요.', c:'o'}],
+             panel:{title:'내 폴더', hl:[], lines:[{t:'(바뀐 것 없음)', c:'m'}]}},
+            {node:'draft', title:'계획서가 먼저 나와요',
+             text:'무엇을 어떤 순서로 할지 적힌 계획서를 보여 줘요. 코드를 몰라도 괜찮아요. **내가 원한 것이 다 들어 있는지, 안 시킨 일이 끼어 있지 않은지**만 확인해요.',
+             term:[{t:'● 계획', c:'y'},{t:'  1. intro.html 파일 하나로 만들기', c:'o'},{t:'  2. 이름, 하는 일, 취미 칸 넣기', c:'o'},{t:'  3. 휴대폰에서도 잘 보이게', c:'o'},{t:'  이대로 진행할까요?', c:'o'}],
+             panel:{title:'계획서에서 볼 것', hl:[0,1,2], lines:[{t:'원한 것이 다 있나'},{t:'안 시킨 일이 없나'},{t:'순서가 말이 되나'}]}},
+            {node:'fix', title:'말로 계획을 고쳐요',
+             text:'마음에 안 드는 부분은 평소 말투로 바꿔 달라고 해요. 지금은 글자 몇 줄만 바뀌니까 **몇 번을 고쳐도 부담이 없어요**.',
+             term:[{t:'> 취미 칸은 빼고 연락처 칸을 넣어줘', c:'p'},{t:''},{t:'● 계획을 고쳤어요.', c:'o'},{t:'  2. 이름, 하는 일, 연락처 칸 넣기', c:'y'}],
+             panel:{title:'내 폴더', hl:[], lines:[{t:'(아직도 바뀐 것 없음)', c:'m'}]}},
+            {node:'go', title:'승인하면 그때부터 만들어요',
+             text:'승인하면 계획 모드가 끝나고 실제로 만들기 시작해요. 파일 여러 개를 바꾸는 큰 일에 좋아요. 오타 고치기 같은 **간단한 일에는 쓰지 말라**고 레포도 말해요.',
+             term:[{t:'> 좋아, 진행해줘', c:'p'},{t:''},{t:'● 계획대로 intro.html을 만들었어요.', c:'o'}],
+             panel:{title:'내 폴더', hl:[0], lines:[{t:'intro.html     새로 생김'}]}}
+          ]
+        },
+        {
+          id:'modes', label:'권한 모드',
+          nodes: [
+            {id:'manual', label:'하나씩 묻기'}, {id:'edits', label:'수정은 맡기기'}, {id:'auto', label:'자동 모드'}, {id:'bypass', label:'묻지 않기'}, {id:'switch', label:'바꾸는 법'}
+          ],
+          steps: [
+            {node:'manual', title:'manual: 하나씩 물어봐요',
+             text:'권한 모드는 새 직원에게 **어디까지 맡길지** 정하는 거예요. `manual`은 읽기만 알아서 하고, 고치거나 실행할 때마다 물어봐요. 배우는 동안 무슨 일이 일어나는지 보기에 좋아요.',
+             term:[{t:'● hello.txt를 고쳐도 될까요?', c:'o'},{t:'  1. Yes', c:'y'},{t:'  (화면 모양은 예시예요)', c:'m'}],
+             panel:{title:'맡기는 범위', hl:[0], lines:[{t:'manual        읽기만 알아서'}]}},
+            {node:'edits', title:'acceptEdits: 파일 수정은 맡겨요',
+             text:'`acceptEdits`는 파일을 **읽고 고치는 일**은 묻지 않고 해요. 파일을 만들고 지우고 복사하는 흔한 명령도 묻지 않을 수 있고, 그 밖의 명령은 물어봐요. 글을 여러 번 다듬을 때 편해요.',
+             term:[{t:'> 문장 세 군데 다듬어줘', c:'p'},{t:''},{t:'● 세 군데를 고쳤어요. (묻지 않았어요)', c:'o'}],
+             panel:{title:'맡기는 범위', hl:[1], lines:[{t:'manual        읽기만 알아서'},{t:'acceptEdits   파일 수정까지'}]}},
+            {node:'auto', title:'auto: 안전 검사관이 대신 봐요',
+             text:'`auto`는 거의 다 알아서 하되, **안전 검사관**이 위험한 일을 막아요. 한꺼번에 지우기나 비밀번호를 밖으로 보내기 같은 일이에요. 레포에 따르면 v2.1.284부터는 **따로 정하지 않으면 이 모드로 시작해요**. 그래서 앞 모듈의 실습에서 허락을 안 물어봤을 수도 있어요.',
+             term:[{t:'● 파일 고치기          통과', c:'o'},{t:'● 폴더 통째로 지우기   막음', c:'y'},{t:'(예시예요)', c:'m'}],
+             panel:{title:'맡기는 범위', hl:[2], lines:[{t:'manual        읽기만 알아서'},{t:'acceptEdits   파일 수정까지'},{t:'auto          거의 다, 검사관이 감시'}]}},
+            {node:'bypass', title:'bypassPermissions: 쓰지 마세요',
+             text:'이 모드는 거의 모든 일을 **묻지도 검사하지도 않고** 해요. 인터넷 글에서 편하다고 권하기도 하지만, 레포는 **꼭 필요한 경우가 아니면 쓰지 말라**고 해요. 잃어도 되는 실험용 컴퓨터에서나 쓰는 모드예요.',
+             term:[{t:'● 묻지 않고 전부 실행…', c:'y'},{t:'  (내 컴퓨터에서는 쓰지 않아요)', c:'m'}],
+             panel:{title:'맡기는 범위', hl:[3], lines:[{t:'manual        읽기만 알아서'},{t:'acceptEdits   파일 수정까지'},{t:'auto          거의 다, 검사관이 감시'},{t:'bypass…       위험. 쓰지 않기'}]}},
+            {node:'switch', title:'Shift+Tab으로 바꿔요',
+             text:'Claude 안에서 `Shift+Tab`을 누를 때마다 모드가 차례로 바뀌고, 화면 아래쪽에 지금 모드가 보여요. 켤 때 정하려면 `claude --permission-mode manual`처럼 써요.',
+             term:[{t:'Shift+Tab', c:'p'},{t:'  manual → acceptEdits → plan → …', c:'y'},{t:'(순서와 개수는 설정에 따라 달라요)', c:'m'}],
+             panel:{title:'언제 무엇을', hl:[0,1,2], lines:[{t:'배우는 중        manual'},{t:'글 다듬기        acceptEdits'},{t:'큰 일 시작 전    plan'}]}}
+          ]
+        },
+        {
+          id:'more', label:'시간 절약',
+          nodes: [
+            {id:'effort', label:'깊이 생각'}, {id:'bg', label:'뒤에서 돌리기'}, {id:'loop', label:'되풀이와 알림'}, {id:'style', label:'말투 바꾸기'}, {id:'keys', label:'단축키'}
+          ],
+          steps: [
+            {node:'effort', title:'어려운 문제는 더 깊이 생각하게',
+             text:'`/effort high`로 생각하는 깊이를 올리고, `/effort auto`로 기본값으로 돌아와요. 딱 한 번만 깊게 하려면 부탁에 `ultrathink`라는 단어를 넣어요. 깊이 생각할수록 **시간과 사용량이 더 들어요**.',
+             term:[{t:'> /effort high', c:'p'},{t:'> ultrathink 두 방법 중 뭐가 나을지 비교해줘', c:'p'}],
+             panel:{title:'생각의 깊이', hl:[0,1,2], lines:[{t:'low      간단한 일'},{t:'medium   보통'},{t:'high     어려운 결정'}]}},
+            {node:'bg', title:'오래 걸리는 일은 뒤에서',
+             text:'오래 걸리는 일은 “백그라운드로 돌려줘”라고 하면 뒤에서 돌아가고, 나는 대화를 이어가요. 이미 도는 일은 `Ctrl+B`로 뒤로 보내고, `/tasks`로 확인하거나 멈춰요.',
+             term:[{t:'> 이건 백그라운드로 돌려줘', c:'p'},{t:'● 뒤에서 시작했어요. 계속 이야기해요.', c:'o'},{t:'> /tasks', c:'p'}],
+             panel:{title:'뒤에서 도는 일', hl:[0], lines:[{t:'파일 정리   진행 중'}]}},
+            {node:'loop', title:'되풀이와 한 번 알림',
+             text:'`/loop 5m 할 일`은 5분마다 되풀이해요. “3시에 알려줘” 같은 **한 번짜리 알림**도 돼요. 단, 둘 다 **Claude Code가 켜져 있는 동안만** 작동하고, 꺼진 동안 놓친 알림은 다시 울리지 않아요.',
+             term:[{t:'> /loop 5m 배포가 끝났는지 확인해줘', c:'p'},{t:'> 45분 뒤에 회의 준비하라고 알려줘', c:'p'}],
+             panel:{title:'예약된 일', hl:[0,1], lines:[{t:'5분마다   배포 확인'},{t:'45분 뒤   회의 준비 (한 번)'}]}},
+            {node:'style', title:'답하는 방식을 통째로 바꾸기',
+             text:'**출력 스타일**은 Claude의 말하는 방식을 바꿔요. `/config`에서 **Output style**을 골라요. 배우는 중이라면 단계마다 이유를 설명해 주는 **Explanatory**가 잘 맞아요. 대신 답이 길어져요.',
+             term:[{t:'> /config', c:'p'},{t:'  Output style → Explanatory', c:'y'},{t:'(화면 모양은 예시예요)', c:'m'}],
+             panel:{title:'기본으로 있는 스타일', hl:[1], lines:[{t:'Default       기본'},{t:'Explanatory   이유까지 설명'},{t:'Concise       결과부터 짧게'}]}},
+            {node:'keys', title:'이것만 외우면 되는 단축키',
+             text:'다 외울 필요 없어요. 멈추기 `Ctrl+C`, 되감기 `Esc` 두 번(모듈 3), 모드 바꾸기 `Shift+Tab`이면 충분해요. 쓰던 글을 잠깐 치워 두는 `Ctrl+S`도 편해요. 한 번 더 누르면 돌아와요.',
+             term:[{t:'Ctrl+C       멈추기', c:'o'},{t:'Esc Esc      되감기', c:'o'},{t:'Shift+Tab    권한 모드 바꾸기', c:'o'},{t:'Ctrl+S       쓰던 글 치워 두기', c:'o'}],
+             panel:{title:'먼저 외울 것', hl:[0,1,2], lines:[{t:'Ctrl+C'},{t:'Esc Esc'},{t:'Shift+Tab'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'계획 먼저, 만들기는 나중에: 내 소개 웹페이지', start:'prac',
+        goal:'`/plan`으로 계획서를 받고, 한 번 고친 뒤 승인해서 진짜 웹페이지 `intro.html`을 만들어요. 승인하기 전에는 파일이 생기지 않아요.',
+        steps:{ win: PLAN_STEPS(true), mac: PLAN_STEPS(false) },
+        success:{
+          screen:{all:[
+            {t:'> 계획을 바꿔줘. 취미 칸은 빼고 대신 연락처 칸을 넣어줘', c:'p'},
+            {t:''},
+            {t:'● 계획을 고쳤어요.', c:'o'},
+            {t:'  2. 이름, 하는 일, 연락처 세 칸 넣기', c:'o'},
+            {t:'> 좋아, 이 계획대로 진행해줘', c:'p'},
+            {t:'● 다 만들었어요.', c:'o'}
+          ]},
+          note:'계획서 내용과 화면 모양은 예시예요. 브라우저에 **이름, 하는 일, 연락처** 칸이 있는 페이지가 열리면 성공이에요. 디자인은 사람마다 달라요.'
+        },
+        errors:[
+          {os:'all', sym:'계획도 안 보여 주고 바로 만들었어요',
+           why:'`/plan` 뒤에 한 칸 띄우지 않았거나, `/plan` 없이 부탁만 보냈을 수 있어요.',
+           fix:'모듈 3에서 배운 `Esc` 두 번으로 되돌린 다음, `/plan`부터 다시 쳐요. 켤 때부터 계획 모드로 시작해도 돼요.', cmd:'claude --permission-mode plan'},
+          {os:'all', sym:'승인했는데도 “계획 모드라 파일을 못 만든다”고 해요',
+           why:'메뉴에서 계속 계획하는 쪽을 골랐거나, 아직 계획 모드가 켜져 있어요.',
+           fix:'`Shift+Tab`을 눌러 화면 아래쪽의 계획 모드 표시가 사라지게 한 다음, “계획대로 만들어줘”라고 말해요.'},
+          {os:'all', sym:'페이지에 “홍길동” 같은 가짜 정보가 들어 있어요',
+           why:'내 정보를 알려 주지 않아서 Claude가 예시를 넣은 거예요. 정상이에요.',
+           fix:'“이름은 ○○, 하는 일은 ○○로 바꿔줘”라고 부탁해요. 공개할 페이지라면 전화번호나 집 주소는 넣지 않는 게 좋아요.'},
+          {os:'all', sym:'브라우저가 안 열리거나 파일이 없다고 나와요',
+           why:'파일이 다른 이름으로 만들어졌거나, 터미널이 연습 폴더에 있지 않아요.',
+           fix:'2단계로 연습 폴더에 간 뒤 파일 목록에 `intro.html`이 있는지 봐요.', cmd:'ls'}
+        ]
+      },
+      {
+        id:'lab2', title:'권한 모드를 바꿔 보며 차이 느끼기', start:'prac',
+        goal:'같은 부탁을 `manual`과 `acceptEdits`에서 한 번씩 해 보고, 허락을 물어보는지 비교해요.',
+        steps:{
+          all:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'하나씩 물어보는 `manual` 모드로 켜요.', cmd:'claude --permission-mode manual', alts:['claude --permission-mode default'], out:START_OUT.concat(['  (manual 모드)'])},
+            {in:'cl', say:'파일을 고쳐 달라고 해요. `hello.txt`가 없으면 새로 만들어 줘요.', cmd:"hello.txt 끝에 '연습 1' 한 줄 추가해줘", need:'hello.txt',
+             out:['', '● hello.txt를 고쳐도 될까요?', '  1. Yes', '  2. Yes, 이번 대화에서는 계속 허락', '  3. No', '(선택지의 말과 개수는 버전마다 달라요)']},
+            {in:'cl', say:'이번 한 번만 허락해요. 진짜 화면에서는 **Yes**에 해당하는 번호를 골라요.', cmd:'1', nocopy:true, tip:'연습에서는 이번 한 번만 허락하는 번호인 1을 입력해요.', out:['', '● 추가했어요.']},
+            {in:'cl', say:'모드를 바꿔요. 화면 아래쪽에 파일 수정을 허락하는 모드(accept edits) 표시가 나올 때까지 눌러요.', keys:['Shift','Tab'], cmd:'Shift+Tab', ci:true, alts:['shift tab', 'shift + tab', 'alt+m'], tip:'연습에서는 Shift+Tab이라고 글자로 입력해요.', out:['  (acceptEdits 모드. 표시 모양은 예시예요)']},
+            {in:'cl', say:'같은 부탁을 다시 해요. 이번엔 묻지 않고 고쳐요.', cmd:"hello.txt 끝에 '연습 2' 한 줄 추가해줘", need:'hello.txt',
+             out:['', '● 추가했어요. (묻지 않고 바로 고쳤어요)']},
+            {in:'cl', say:'다 봤으면 나와요. 모드는 이번에 켠 Claude에만 적용돼요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:"> hello.txt 끝에 '연습 1' 한 줄 추가해줘", c:'p'},
+            {t:'● hello.txt를 고쳐도 될까요?', c:'o'},
+            {t:'  1. Yes', c:'o'},
+            {t:''},
+            {t:'  (Shift+Tab으로 acceptEdits 모드)', c:'m'},
+            {t:"> hello.txt 끝에 '연습 2' 한 줄 추가해줘", c:'p'},
+            {t:'● 추가했어요.', c:'o'}
+          ]},
+          note:'화면 모양은 예시예요. 첫 번째 부탁에서는 **허락을 물어보고**, 두 번째 부탁에서는 **묻지 않고** 고치면 성공이에요.'
+        },
+        errors:[
+          {os:'all', sym:'`manual`이라는 모드가 없다고 나와요',
+           why:'레포에 따르면 이 이름은 v2.1.200에서 `default`가 `manual`로 바뀐 거예요. 그보다 옛날 버전이에요.',
+           fix:'`claude update`로 업데이트하거나 옛 이름을 써요.', cmd:'claude --permission-mode default'},
+          {os:'win', sym:'Shift+Tab을 눌러도 모드가 안 바뀌어요',
+           why:'일부 윈도우 터미널은 `Shift+Tab`을 Claude에게 전달하지 못해요.',
+           fix:'레포에 따르면 윈도우에서는 `Alt+M`을 대신 쓸 수 있어요. 그래도 안 되면 나갔다가 모드를 정해서 켜요.', cmd:'claude --permission-mode acceptEdits'},
+          {os:'all', sym:'누르다 보니 plan이나 auto가 나왔어요',
+           why:'`Shift+Tab`은 여러 모드를 차례로 도는 단추예요. 지나친 것뿐이에요.',
+           fix:'원하는 모드가 다시 나올 때까지 계속 눌러요. 한 바퀴 돌면 돌아와요.'}
+        ]
+      },
+      {
+        id:'lab3', title:'깊이 생각시키기와 1분 뒤 알림', start:'prac',
+        goal:'`ultrathink`로 한 번만 깊게 생각하게 하고, 1분 뒤에 울리는 알림을 예약해 봐요.',
+        steps:{
+          all:[
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'고민되는 결정을 깊게 생각해 달라고 해요. 내용은 내 고민으로 바꿔도 돼요. 보통보다 **오래 걸릴 수 있어요**.', cmd:'ultrathink 하루 30분으로 앱 만들기를 배우려면 매일 조금씩과 주말에 몰아서 중 뭐가 나을지 비교해줘', need:'ultrathink',
+             out:['', '● (깊이 생각하는 중…)', '● 매일 조금씩을 추천해요. 이유는 세 가지예요.', '  …', '(답변 예시예요)']},
+            {in:'cl', say:'1분 뒤 알림을 예약해요. 예약 도구를 써도 되는지 물어보면 허락해요.', cmd:'1분 뒤에 스트레칭 하라고 알려줘', need:['뒤에', '알려'],
+             out:['', '● 1분 뒤에 한 번 알려 드리게 예약했어요.', '(답변 예시예요)']},
+            {in:'cl', say:'예약이 잘 들어갔는지 물어봐요.', cmd:'지금 예약된 일 목록을 보여줘', need:'예약',
+             out:['', '● 예약된 일이 1개 있어요.', '  - 스트레칭 알림 (한 번)', '(답변 예시예요)']},
+            {in:'cl', say:'Claude를 **끄지 말고** 1분쯤 기다려요. 알림이 오면 나와요.', cmd:'/exit', out:['● 스트레칭 할 시간이에요! (알림이 먼저 도착한 예시예요)', '(일반 터미널로 돌아왔어요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> 1분 뒤에 스트레칭 하라고 알려줘', c:'p'},
+            {t:'● 1분 뒤에 한 번 알려 드리게 예약했어요.', c:'o'},
+            {t:''},
+            {t:'● 스트레칭 할 시간이에요!', c:'o'}
+          ]},
+          note:'답변 문장은 예시예요. 가만히 기다렸는데 Claude가 **먼저** 말을 걸면 성공이에요. 딱 1분이 아니라 조금 앞뒤로 올 수 있어요.'
+        },
+        errors:[
+          {os:'all', sym:'기다려도 알림이 안 와요',
+           why:'알림은 Claude Code가 **켜져 있을 때만** 울려요. 중간에 껐다면 놓친 알림은 다시 울리지 않아요.',
+           fix:'Claude를 켜 둔 채 다시 예약하고 2분쯤 기다려요. 중요한 약속은 휴대폰 알람을 쓰는 게 안전해요.'},
+          {os:'all', sym:'ultrathink를 넣으니 사용량이 많이 줄었어요',
+           why:'깊이 생각할수록 시간과 사용량이 더 들어요.',
+           fix:'정말 어려운 결정에만 써요. `/effort`를 올려 둔 적이 있다면 기본값으로 돌려놔요.', cmd:'/effort auto'},
+          {os:'all', sym:'예약을 취소하고 싶어요',
+           why:'되풀이하는 예약(`/loop`)은 멈출 때까지 계속 돌아서 사용량을 써요.',
+           fix:'“예약된 일을 모두 취소해줘”라고 말하면 돼요.'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        '큰 일은 `/plan`으로 계획서부터 받아요. 승인하기 전에는 파일이 바뀌지 않아서 마음껏 고칠 수 있어요.',
+        '권한 모드는 어디까지 맡길지 정해요. `Shift+Tab`으로 바꾸고, 배우는 동안에는 `manual`이 좋아요. `bypassPermissions`는 쓰지 않아요.',
+        '깊은 생각은 `/effort`와 `ultrathink`, 되풀이는 `/loop`예요. 예약과 알림은 Claude Code가 켜져 있을 때만 작동해요.'
+      ],
+      use:{
+        title:'내 앱 만들기에 이렇게: 계획서로 먼저 대화하기',
+        text:'“/plan 손님이 예약할 수 있는 한 페이지 앱을 만들어줘”라고 하고, 계획서에서 화면 개수와 순서를 먼저 고쳐요. 마음에 들면 승인하고, 문구를 다듬을 때는 `acceptEdits`로 바꿔 빠르게 진행해요. 코드를 읽지 못해도 **계획서는 읽을 수 있어서**, 내가 원하는 앱인지 만들기 전에 확인할 수 있어요.'
+      },
+      next:{title:'플러그인', text:'지금까지 배운 명령, 스킬, 훅, MCP, 서브에이전트를 한 꾸러미로 설치하기'}
+    }
   }
 };
 
@@ -2493,6 +2728,60 @@ const QUIZ = {
       hint:'어떤 일이 팀장 책상을 가장 많이 어지럽힐까요?',
       explain:'읽을 자료가 많은 긴 조사는 서브에이전트가 잘 맞아요. 30개 문서의 내용은 전문가 책상에 두고, 지금 대화에는 찾은 문제점만 돌아와요.'
     }
+  ],
+  m9: [
+    {
+      id:'q1', type:'객관식',
+      q:'계획 모드(`/plan`)에서 Claude가 **하지 않는** 일은 무엇일까요?',
+      choices:[
+        {t:'내 폴더의 파일을 읽는다', why:'읽기는 해요. 내 파일을 알아야 제대로 된 계획을 세울 수 있어요.'},
+        {t:'할 일의 순서를 정리한다', why:'그게 계획 모드가 하는 일이에요.'},
+        {t:'승인받기 전에 파일을 고친다', why:''},
+        {t:'내 의견을 듣고 계획을 바꾼다', why:'말로 부탁하면 계획을 얼마든지 고쳐 줘요.'}
+      ],
+      answer:2,
+      hint:'그림에서 계획하는 동안 “내 폴더” 칸이 어떤 상태였나요?',
+      explain:'계획 모드에서는 읽고 생각하기만 하고 **파일 수정은 막혀요**. 승인한 다음에야 실제로 만들어요.'
+    },
+    {
+      id:'q2', type:'시나리오',
+      q:'글 하나를 스무 번쯤 다듬는 중이에요. 파일 수정은 묻지 않고 하되, 다른 명령을 실행할 때는 되도록 물어봤으면 좋겠어요. 어떤 모드가 맞을까요?',
+      choices:[
+        {t:'`acceptEdits`', why:''},
+        {t:'`manual`', why:'고칠 때마다 물어봐서 스무 번 허락해야 해요.'},
+        {t:'`plan`', why:'계획 모드에서는 파일을 아예 고칠 수 없어요.'},
+        {t:'`bypassPermissions`', why:'파일 수정뿐 아니라 거의 모든 일을 묻지 않고 해서 위험해요.'}
+      ],
+      answer:0,
+      hint:'이름 안에 “수정을 받아들인다”는 뜻의 영어가 들어 있어요.',
+      explain:'`acceptEdits`는 파일을 읽고 고치는 일은 맡기고, 그 밖의 명령은 대부분 물어봐요. `Shift+Tab`으로 바꿀 수 있어요.'
+    },
+    {
+      id:'q3', type:'시나리오',
+      q:'인터넷 글에서 “허락 묻는 게 귀찮으면 `bypassPermissions`를 켜라”고 해요. 어떻게 하는 게 좋을까요?',
+      choices:[
+        {t:'편하니까 항상 켜 둔다', why:'실수로 파일을 지우는 일도 묻지 않고 해 버릴 수 있어요. 레포도 꼭 필요하지 않으면 쓰지 말라고 해요.'},
+        {t:'회사 컴퓨터에서만 켠다', why:'오히려 중요한 자료가 있는 컴퓨터일수록 더 위험해요.'},
+        {t:'`CLAUDE.md`에 “조심해”라고 적고 켠다', why:'메모리는 부탁일 뿐이에요. 위험한 일을 확실하게 막아 주지 못해요.'},
+        {t:'켜지 않고, `auto`나 `acceptEdits`처럼 안전장치가 있는 모드를 쓴다', why:''}
+      ],
+      answer:3,
+      hint:'묻는 횟수를 줄이면서도 누군가 지켜봐 주는 모드가 있었어요.',
+      explain:'`auto`는 안전 검사관이 위험한 일을 막고, `acceptEdits`는 파일 수정만 맡겨요. `bypassPermissions`는 거의 **아무 검사도 하지 않아서** 내 컴퓨터에서는 쓰지 않는 게 좋아요.'
+    },
+    {
+      id:'q4', type:'시나리오',
+      q:'Claude에게 “3시에 회의 준비하라고 알려줘”라고 한 뒤 2시에 Claude Code를 껐어요. 5시에 다시 켜면 어떻게 될까요?',
+      choices:[
+        {t:'3시에 휴대폰으로 문자가 온다', why:'이 알림은 켜져 있는 Claude Code 안에서만 울려요. 문자를 보내지 않아요.'},
+        {t:'알림은 울리지 않고, 놓친 알림을 다시 울려 주지도 않는다', why:''},
+        {t:'켜자마자 밀린 알림이 울린다', why:'레포에 따르면 꺼진 동안 놓친 알림은 다시 울리지 않아요.'},
+        {t:'다음 날 3시에 울린다', why:'한 번짜리 알림이라 날마다 되풀이되지 않아요.'}
+      ],
+      answer:1,
+      hint:'예약과 알림은 언제만 작동한다고 했나요?',
+      explain:'이런 예약은 **Claude Code가 켜져 있는 동안만** 작동하고, 놓친 것은 건너뛰어요. 중요한 약속은 휴대폰 알람이나 달력을 함께 써요.'
+    }
   ]
 };
 </script>
@@ -2695,7 +2984,7 @@ function ptHTML(L) {
   const st = tState(L), steps = pSteps(L), s = steps[st.i];
   const name = L.steps.all ? 'Claude Code' : (S.os === 'mac' ? '터미널' : 'PowerShell');
   const log = st.log.map(l => '<div class="' + (l.c || '') + '">' + (esc(l.t) || '&nbsp;') + '</div>').join('');
-  const input = !s ? '' : '<div class="ptin"><span class="p">' + esc(promptOf(s, st)) + '</span><textarea data-term="' + L.id + '" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="연습 터미널에 명령 입력" placeholder="' + (s.cmd.includes('\n') ? '여러 줄은 통째로 붙여넣고 Enter' : s.free ? '하고 싶은 말을 자유롭게 입력하고 Enter' : s.keys ? 'Esc Esc라고 입력하고 Enter' : s.nocopy ? '번호를 입력하고 Enter' : '여기에 입력하고 Enter') + '"></textarea></div>';
+  const input = !s ? '' : '<div class="ptin"><span class="p">' + esc(promptOf(s, st)) + '</span><textarea data-term="' + L.id + '" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="연습 터미널에 명령 입력" placeholder="' + (s.cmd.includes('\n') ? '여러 줄은 통째로 붙여넣고 Enter' : s.free ? '하고 싶은 말을 자유롭게 입력하고 Enter' : s.keys ? '‘' + s.cmd + '’ 글자를 입력하고 Enter' : s.nocopy ? '번호를 입력하고 Enter' : '여기에 입력하고 Enter') + '"></textarea></div>';
   const coach = !s
     ? '<p><b>모든 단계를 연습했어요.</b> 이제 내 터미널에서 똑같이 해 보세요.</p><button class="btn link" data-treset="' + L.id + '">처음부터 다시</button>'
     : '<p><b>' + ((L.steps.all || L.steps[S.os]).indexOf(s) + 1) + '단계</b> ' + md(s.say) + '</p><button class="btn link" data-treset="' + L.id + '">처음부터</button>'

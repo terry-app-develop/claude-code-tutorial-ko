@@ -47,10 +47,13 @@ h1,h2,h3,h4,p{margin:0}
 .mod.lock .t{color:var(--sec)}
 .reset{margin:20px 10px 0;background:none;border:0;color:var(--sec);font-size:13px;cursor:pointer;min-height:44px;padding:0}
 .reset:hover{color:var(--red)}
+.syncmsg{margin:20px 10px 0;color:var(--sec);font-size:13px;line-height:1.5}
+.syncmsg:empty{display:none}
+.syncmsg+.reset{margin-top:4px}
 @media(max-width:900px){
  .shell{display:block}
  .side{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
- .side h2,.reset{display:none}
+ .side h2,.reset,.syncmsg{display:none}
  .mod{flex:none;width:auto;padding-right:14px}
 }
 @media(max-width:560px){.prog .pl{display:none}.bar{width:28vw}}
@@ -3071,8 +3074,91 @@ function load(d) {
   if (!s) { try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { s = null; } }
   S = Object.assign(fresh(), s || {});
   if (!CONTENT[S.cur]) S.cur = 'm1';
+  if (!S.sync) S.sync = {rev: '', at: 0, dirty: false};
+  if (!S.sync.rev && payload() !== JSON.stringify({cur: 'm1', viz: {}, done: {}, quiz: {}})) S.sync.dirty = true;
+  sync.last = payload();
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+/* ---------- 여러 컴퓨터에서 이어하기 ----------
+   진행 기록(모듈, 그림 단계, 완료, 퀴즈)을 내 계정의 개인 저장 공간에 넣어요.
+   운영체제 선택과 연습 터미널 화면은 컴퓨터마다 따로 둬요. */
+const sync = {doc: null, state: 'wait', timer: 0, busy: false, last: ''};
+const SYNC_MSG = {
+  wait: '',
+  on: '진행 기록이 내 계정에 저장돼요. 다른 컴퓨터에서 같은 링크를 열면 이어서 할 수 있어요.',
+  local: '진행 기록이 이 브라우저에만 저장돼요.',
+  err: '지금은 계정에 저장하지 못했어요. 이 브라우저에는 남아 있고, 연결되면 다시 저장해요.'
+};
+const quizDone = q => Object.values(q.main || {}).filter(a => a.status !== 'open').length + (q.round === 'retry' ? 100 : 0);
+function payload() {
+  const viz = {}, quiz = {};
+  for (const k in S.viz) if (S.viz[k].step) viz[k] = S.viz[k];
+  for (const k in S.quiz) if (Object.values(S.quiz[k].main || {}).some(a => a.tries || a.status !== 'open')) quiz[k] = S.quiz[k];
+  return JSON.stringify({cur: S.cur, viz, done: S.done, quiz});
+}
+function store() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function save() {
+  const p = payload();
+  if (p !== sync.last) { S.sync.dirty = true; S.sync.at = Date.now(); sync.last = p; }
+  store();
+  if (S.sync.dirty) syncSoon();
+}
+function syncSoon(ms = 1200) { if (sync.doc) { clearTimeout(sync.timer); sync.timer = setTimeout(() => syncRun(false), ms); } }
+function setSync(s) { if (sync.state !== s) { sync.state = s; const el = $('#syncmsg'); if (el) el.textContent = SYNC_MSG[s]; } }
+/* 계정의 기록을 읽어 합쳐요. show가 참이면 화면도 새로 그려요 */
+async function syncPull(show) {
+  const snap = await sync.doc.get();
+  if (snap.metadata && snap.metadata.fromCache) throw new Error('not confirmed');
+  if (!snap.exists) return;
+  const d = snap.data();
+  if (d.rev === S.sync.rev) return;
+  const r = JSON.parse(d.json), before = payload(), first = !S.sync.rev;
+  if (!S.sync.dirty) {
+    show = true; S.viz = r.viz; S.done = r.done; S.quiz = r.quiz; S.cur = r.cur; }
+  else {
+    for (const m in r.done) { S.done[m] = S.done[m] || {}; for (const k in r.done[m]) if (r.done[m][k]) S.done[m][k] = true; }
+    for (const m in r.quiz) if ((show || m !== S.cur) && (!S.quiz[m] || quizDone(r.quiz[m]) > quizDone(S.quiz[m]))) S.quiz[m] = r.quiz[m];
+    for (const m in r.viz) if (!S.viz[m] || !S.viz[m].step) { if (show || m !== S.cur) S.viz[m] = r.viz[m]; }
+    if (show && (first || d.at > (S.sync.at || 0))) S.cur = r.cur;
+  }
+  if (!CONTENT[S.cur]) S.cur = 'm1';
+  S.sync.rev = d.rev;
+  sync.last = payload(); store();
+  if (sync.last !== before) {
+    renderProgress();
+    if (show) { renderModule(); toast('다른 곳에서 하던 기록을 불러왔어요.'); }
+  }
+}
+async function syncRun(show) {
+  if (!sync.doc) return;
+  if (sync.busy) return syncSoon();
+  sync.busy = true; clearTimeout(sync.timer);
+  let ok = false;
+  try {
+    await syncPull(show);
+    if (S.sync.dirty) {
+      const p = payload(), rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      await sync.doc.set({rev, at: S.sync.at || Date.now(), json: p});
+      S.sync.rev = rev;
+      if (payload() === p) S.sync.dirty = false;
+      store();
+    }
+    ok = true;
+  } catch (e) {}
+  sync.busy = false;
+  setSync(ok ? 'on' : 'err');
+  if (!ok) syncSoon(20000); else if (S.sync.dirty) syncSoon();
+}
+async function syncStart() {
+  try {
+    if (!window.claude || !window.claude.use) return setSync('local');
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    const id = user && await user.id();
+    if (!db || !id) return setSync('local');
+    sync.doc = db.doc('data/users/' + id + '/progress');
+  } catch (e) { return setSync('local'); }
+  await syncRun(true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncRun(true); else if (S.sync.dirty) syncRun(false); });
+}
 
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -3098,7 +3184,7 @@ function renderSide() {
     const ready = !!CONTENT[m.id], p = Math.round(modPct(m.id) * 100);
     const sub = ready ? (p ? (p === 100 ? '완료' : p + '% 진행') : m.time) : '준비 중';
     return `<button class="mod ${S.cur === m.id ? 'on' : ''} ${ready ? '' : 'lock'} ${p === 100 ? 'full' : ''}" data-mod="${m.id}" ${S.cur === m.id ? 'aria-current="page"' : ''}><span class="n">${p === 100 ? '✓' : i + 1}</span><span><span class="t">${esc(m.title)}</span><small>${sub}</small></span></button>`;
-  }).join('') + '<button class="reset" id="reset">진행 기록 지우기</button>';
+  }).join('') + '<p class="syncmsg" id="syncmsg">' + SYNC_MSG[sync.state] + '</p><button class="reset" id="reset">진행 기록 지우기</button>';
 }
 
 /* ---------- 모듈 화면 ---------- */
@@ -3119,7 +3205,7 @@ function renderModule() {
 
     <section id="s-lab" class="sec"><h2>터미널 실습 <small>${c.labs.length}개</small></h2>
       <p class="lead">터미널을 옆에 띄워 두고 한 단계씩 따라 해 보세요. 각 단계 앞의 이름표가 어디에 치는지 알려줘요.</p>
-      <div class="labtop"><b>내 컴퓨터</b><span id="osseg"></span><span class="note" style="margin:0">하나를 고르면 모든 실습이 함께 바뀌어요.</span></div>
+      <div class="labtop"><b>내 컴퓨터</b><span id="osseg"></span><span class="note" style="margin:0">하나를 고르면 모든 실습이 함께 바뀌어요. 실습하며 만든 파일은 컴퓨터마다 따로 있어요.</span></div>
       <p class="tip" id="sidetip"></p>
       <div id="labs"></div></section>
 
@@ -3407,7 +3493,7 @@ document.addEventListener('click', e => {
   if (ds.q) return quizCmd(ds.q);
   if (t.id === 'reset') {
     if (!resetArmed) { resetArmed = true; t.textContent = '정말 지울까요? 한 번 더 누르면 지워져요'; setTimeout(() => { resetArmed = false; const r = $('#reset'); if (r) r.textContent = '진행 기록 지우기'; }, 4000); return; }
-    resetArmed = false; const os = S.os; S = fresh(); S.os = os; save(); renderProgress(); renderModule(); toast('진행 기록을 지웠어요.');
+    resetArmed = false; const {os, sync: sy} = S; S = fresh(); S.os = os; S.sync = sy; save(); renderProgress(); renderModule(); toast('진행 기록을 지웠어요.');
   }
 });
 document.addEventListener('keydown', e => {
@@ -3430,7 +3516,7 @@ document.addEventListener('keydown', e => {
 
 function start(d) {
   load(d);
-  renderProgress(); renderModule();
+  renderProgress(); renderModule(); syncStart();
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({S}));
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

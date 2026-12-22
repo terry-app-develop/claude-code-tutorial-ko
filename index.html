@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기), 고급 기능(계획 모드 /plan, 권한 모드, /effort, /loop) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기), 고급 기능(계획 모드 /plan, 권한 모드, /effort, /loop), 플러그인(plugin.json, /plugin, 공식 장터) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -439,6 +439,31 @@ const PLAN_STEPS = win => [
    out:['', '● 계획대로 intro.html을 만들게요. (만들어도 되는지 물어보면 허락해요)', '● 다 만들었어요.', '(답변 예시예요)']},
   {in:'cl', say:'다 만들었으면 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
   {in:'sh', say:'만든 웹페이지를 브라우저로 열어 봐요.', cmd: win ? 'Start-Process intro.html' : 'open intro.html', alts: win ? [String.raw`Start-Process .\intro.html`, 'start intro.html', 'ii intro.html'] : ['open ./intro.html'], out:['(브라우저에 내 소개 페이지가 열려요)']}
+];
+
+/* 모듈 10에서 만드는 플러그인 이름표와 실습 단계 */
+const PLUGIN_JSON = [
+  '{',
+  '  "name": "my-helper",',
+  '  "description": "Meeting notes and an easy-language reviewer",',
+  '  "version": "1.0.0",',
+  '  "author": { "name": "Me" }',
+  '}'
+];
+const PLUGIN_STEPS = win => [
+  {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+  {in:'sh', say:'연습 폴더로 가요.', cmd: win ? String.raw`cd ~\claude-practice` : 'cd ~/claude-practice', cd:'prac', alts:['cd ~/claude-practice']},
+  {in:'sh', say:'꾸러미 상자 `my-helper`와 그 안의 칸 세 개를 만들어요. 이름표 칸, 스킬 칸, 서브에이전트 칸이에요.',
+   cmd: win ? String.raw`New-Item -ItemType Directory -Force my-helper\.claude-plugin, my-helper\skills, my-helper\agents | Out-Null` : 'mkdir -p my-helper/.claude-plugin my-helper/skills my-helper/agents'},
+  {in:'sh', say:'이름표(`plugin.json`)를 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요.', cmd: win ? psWrite(PLUGIN_JSON, 'my-helper\\.claude-plugin\\plugin.json') : shWrite(PLUGIN_JSON, 'my-helper/.claude-plugin/plugin.json')},
+  {in:'sh', say:'모듈 5에서 만든 회의록 스킬을 상자에 **복사해** 넣어요. 원래 것은 그대로 남아요.', cmd: win ? String.raw`Copy-Item -Recurse -Force .claude\skills\meeting-notes my-helper\skills` + '\\' : 'cp -r .claude/skills/meeting-notes my-helper/skills/'},
+  {in:'sh', say:'모듈 8에서 만든 검토 전문가도 복사해 넣어요.', cmd: win ? String.raw`Copy-Item -Force .claude\agents\easy-reviewer.md my-helper\agents` + '\\' : 'cp .claude/agents/easy-reviewer.md my-helper/agents/'},
+  {in:'sh', say:'상자를 제대로 쌌는지 Claude Code에게 검사받아요.', cmd:'claude plugin validate ./my-helper', alts:['claude plugin validate my-helper', String.raw`claude plugin validate .\my-helper`],
+   after:'글이 길게 나오고 중간에 ✘ 표시가 보여도 괜찮아요. **맨 마지막 줄**에 `Validation passed`가 있으면 합격이에요.',
+   out:['Validating plugin manifest: …', '', 'Provides:', '  ❯ skills: my-helper:meeting-notes', '  ❯ agents: my-helper:easy-reviewer', '  …', '✔ Validation passed with warnings']},
+  {in:'sh', say:'이 꾸러미를 끼운 채로 Claude Code를 켜요. 설치하는 게 아니라 **이번에만** 끼워 보는 거예요.', cmd:'claude --plugin-dir ./my-helper', alts:['claude --plugin-dir my-helper', String.raw`claude --plugin-dir .\my-helper`], out:START_OUT},
+  {in:'cl', say:'꾸러미 안의 스킬을 불러요. 이름 앞에 **꾸러미 이름과 `:`**이 붙어요.', cmd:'/my-helper:meeting-notes 다음주 화요일 출시, 민수가 월요일까지 디자인 확인', prefix:'/my-helper:meeting-notes',
+   out:['', '● ## 회의 요약', '  - 결정한 것: 다음주 화요일 출시', '  - 할 일 (담당자, 기한): 디자인 확인 (민수, 월요일까지)', '  - 다음에 확인할 것: (메모에 없음)', '(답변 예시예요)']}
 ];
 
 const CONTENT = {
@@ -2293,6 +2318,195 @@ const CONTENT = {
       },
       next:{title:'플러그인', text:'지금까지 배운 명령, 스킬, 훅, MCP, 서브에이전트를 한 꾸러미로 설치하기'}
     }
+  },
+  m10: {
+    why: '플러그인이 없으면 스킬, 훅, 서브에이전트를 새 컴퓨터나 동료에게 옮길 때마다 파일을 하나하나 복사하고 설정도 다시 해야 해요.',
+
+    viz: {
+      intro: '플러그인은 **밀키트**예요. 요리법 카드(스킬), 손질 도우미(서브에이전트), 타이머(훅), 배달 연결(MCP)이 한 상자에 들어 있어서 뜯으면 바로 쓸 수 있어요. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'pack', label:'꾸러미 만들기', main:true,
+          nodes: [
+            {id:'loose', label:'낱개로 흩어짐'}, {id:'box', label:'상자 준비'}, {id:'tag', label:'이름표'},
+            {id:'fill', label:'내용물 담기'}, {id:'test', label:'끼워 보기'}, {id:'name', label:'부르는 이름'}
+          ],
+          steps: [
+            {node:'loose', title:'지금까지 만든 것은 낱개예요',
+             text:'모듈 5의 스킬, 모듈 8의 서브에이전트는 각각 다른 폴더에 있어요. 동료에게 주려면 “이 파일은 여기, 저 파일은 저기”라고 하나하나 설명해야 해요.',
+             term:[{t:'동료: 그 회의록 기능 나도 줘', c:'p'},{t:'나: 음… 파일이 여러 개인데…', c:'o'}],
+             panel:{title:'내 연습 폴더', hl:[1,2], lines:[{t:'.claude/'},{t:'  skills/meeting-notes/'},{t:'  agents/easy-reviewer.md'}]}},
+            {node:'box', title:'상자(폴더)를 하나 준비해요',
+             text:'플러그인은 특별한 프로그램이 아니라 **정해진 모양의 폴더**예요. 폴더 이름과 칸 이름만 약속대로 맞추면 돼요.',
+             term:[{t:'mkdir -p my-helper/skills my-helper/agents …', c:'p'},{t:'(윈도우 명령은 아래 실습에 있어요)', c:'m'}],
+             panel:{title:'my-helper 상자', hl:[0,1,2,3], lines:[{t:'my-helper/'},{t:'  .claude-plugin/'},{t:'  skills/'},{t:'  agents/'}]}},
+            {node:'tag', title:'이름표를 붙여요',
+             text:'`.claude-plugin/plugin.json`이 상자의 이름표예요. **이름, 설명, 버전**을 적어요. Claude Code는 이 이름표를 보고 플러그인인 줄 알아요.',
+             term:[{t:'{', c:'o'},{t:'  "name": "my-helper",', c:'y'},{t:'  "description": "Meeting notes and …",', c:'o'},{t:'  "version": "1.0.0"', c:'o'},{t:'}', c:'o'}],
+             panel:{title:'my-helper 상자', hl:[2], lines:[{t:'my-helper/'},{t:'  .claude-plugin/'},{t:'    plugin.json'},{t:'  skills/'},{t:'  agents/'}]}},
+            {node:'fill', title:'만든 것을 칸에 담아요',
+             text:'스킬은 `skills/` 칸에, 서브에이전트는 `agents/` 칸에 넣어요. 훅(`hooks/hooks.json`)과 MCP 연결(`.mcp.json`)도 담을 수 있어요. **비밀번호나 열쇠(토큰)는 절대 담지 않아요.**',
+             term:[{t:'회의록 스킬        → skills 칸', c:'y'},{t:'검토 전문가        → agents 칸', c:'y'}],
+             panel:{title:'my-helper 상자', hl:[4,6], lines:[{t:'my-helper/'},{t:'  .claude-plugin/'},{t:'    plugin.json'},{t:'  skills/'},{t:'    meeting-notes/'},{t:'  agents/'},{t:'    easy-reviewer.md'}]}},
+            {node:'test', title:'설치하지 않고 끼워 봐요',
+             text:'`claude --plugin-dir ./my-helper`로 켜면 **이번 한 번만** 꾸러미를 끼운 채 시작해요. 껐다가 그냥 켜면 원래대로예요. 나눠 주기 전에 시험하기 좋아요.',
+             term:[{t:'claude plugin validate ./my-helper', c:'p'},{t:'✔ Validation passed', c:'o'},{t:'claude --plugin-dir ./my-helper', c:'p'}],
+             panel:{title:'이번 Claude에 들어온 것', hl:[0,1], lines:[{t:'스킬           meeting-notes'},{t:'서브에이전트   easy-reviewer'}]}},
+            {node:'name', title:'이름 앞에 꾸러미 이름이 붙어요',
+             text:'플러그인 안의 명령은 `/꾸러미이름:명령이름`으로 불러요. 다른 꾸러미에 같은 이름의 명령이 있어도 **헷갈리지 않게** 하려는 거예요.',
+             term:[{t:'> /my-helper:meeting-notes 오늘 회의 메모…', c:'p'},{t:'   ^ 꾸러미   ^ 명령', c:'y'}],
+             panel:{title:'부르는 이름', hl:[1], lines:[{t:'낱개로 쓸 때    /meeting-notes'},{t:'꾸러미로 쓸 때  /my-helper:meeting-notes'}]}}
+          ]
+        },
+        {
+          id:'market', label:'설치하고 관리하기',
+          nodes: [
+            {id:'shop', label:'장터 구경'}, {id:'trust', label:'믿을 만한가'}, {id:'install', label:'설치'}, {id:'off', label:'끄고 지우기'}, {id:'when', label:'만들지 말지'}
+          ],
+          steps: [
+            {node:'shop', title:'다른 사람이 만든 꾸러미도 있어요',
+             text:'Claude 안에서 `/plugin`을 치고 **Discover** 탭을 열면 장터(마켓플레이스)를 구경할 수 있어요. Anthropic이 관리하는 **공식 장터**는 Claude Code를 처음 켤 때 자동으로 등록돼요.',
+             term:[{t:'> /plugin', c:'p'},{t:'  Discover 탭 → 플러그인 고르기 → 설명 보기', c:'o'},{t:'(화면 모양은 예시예요)', c:'m'}],
+             panel:{title:'장터 종류', hl:[0], lines:[{t:'공식       claude-plugins-official'},{t:'커뮤니티   직접 추가해야 보여요'},{t:'회사       회사 안에서만 쓰는 장터'}]}},
+            {node:'trust', title:'설치 전에 누가 만들었는지 봐요',
+             text:'플러그인에는 **훅처럼 내 컴퓨터에서 저절로 실행되는 것**도 들어 있을 수 있어요. 처음에는 공식 장터의 것만 써요. 인터넷 글에 있는 주소를 그대로 설치하지 말고, 모르는 것은 설치하지 않아요.',
+             term:[{t:'공식 장터에 있나?', c:'o'},{t:'누가 만들었나?', c:'o'},{t:'무엇이 들어 있나? (훅, MCP)', c:'y'}],
+             panel:{title:'장터 종류', hl:[0], lines:[{t:'공식       처음엔 여기만'},{t:'커뮤니티   익숙해진 뒤에'},{t:'모르는 주소   설치하지 않기'}]}},
+            {node:'install', title:'명령 한 줄로 설치해요',
+             text:'`이름@장터` 모양으로 적어요. Claude 안에서는 `/plugin install`, 터미널에서는 `claude plugin install`이에요. 설치 후 `/reload-plugins`를 하라고 나오면 그대로 치면 돼요.',
+             term:[{t:'claude plugin install code-review@claude-plugins-official', c:'p'},{t:'                      ^ 이름      ^ 장터', c:'y'}],
+             panel:{title:'설치된 꾸러미', hl:[0], lines:[{t:'code-review   켜짐'}]}},
+            {node:'off', title:'안 쓰면 끄거나 지워요',
+             text:'켜 둔 플러그인은 Claude가 읽을 거리를 늘려서 **사용량을 조금씩 써요**. `claude plugin details 이름`으로 얼마나 드는지 볼 수 있어요. 안 쓰는 것은 끄거나 지워요.',
+             term:[{t:'claude plugin details code-review', c:'p'},{t:'claude plugin disable code-review', c:'p'},{t:'claude plugin uninstall code-review', c:'p'}],
+             panel:{title:'설치된 꾸러미', hl:[0], lines:[{t:'code-review   꺼짐', c:'m'}]}},
+            {node:'when', title:'하나뿐이라면 꾸러미로 만들지 않아요',
+             text:'레포의 기준은 간단해요. **여러 개를 묶거나 팀과 나눌 때** 플러그인을 만들어요. 명령 하나, 스킬 하나면 낱개로 쓰는 게 나아요.',
+             term:[{t:'스킬 하나만 나 혼자   → 그냥 스킬', c:'o'},{t:'새 팀원에게 한꺼번에  → 플러그인', c:'y'},{t:'회사 표준 나누기      → 플러그인', c:'y'}],
+             panel:{title:'만들까 말까', hl:[1,2], lines:[{t:'하나뿐이다     낱개로'},{t:'여러 개다       꾸러미로'},{t:'팀과 나눈다     꾸러미로'}]}}
+          ]
+        },
+        {
+          id:'map', label:'10개 모듈 총정리',
+          nodes: [
+            {id:'say', label:'매번 말하기 싫다'}, {id:'repeat', label:'같은 일을 또 한다'}, {id:'must', label:'꼭 지켜야 한다'},
+            {id:'outside', label:'바깥 정보가 필요'}, {id:'big', label:'일이 크다'}, {id:'oops', label:'망칠까 걱정'}
+          ],
+          steps: [
+            {node:'say', title:'매번 같은 설명을 하고 있다면: 메모리',
+             text:'“쉬운 말로 설명해 줘”처럼 **늘 지켜 줬으면 하는 부탁**은 `CLAUDE.md`에 적어요. (모듈 2)',
+             term:[{t:'“나는 초보야. 쉬운 한국어로 설명해줘”', c:'o'},{t:'  → CLAUDE.md', c:'y'}],
+             panel:{title:'이럴 땐 이것', hl:[0], lines:[{t:'늘 같은 부탁      메모리'}]}},
+            {node:'repeat', title:'같은 일을 되풀이한다면: 스킬',
+             text:'회의록 정리처럼 **순서와 양식이 있는 일**은 스킬로 만들어요. `/이름`으로 직접 부르거나 Claude가 알아서 꺼내 써요. (모듈 1, 5)',
+             term:[{t:'“회의 메모 정리해줘”를 매주', c:'o'},{t:'  → 스킬', c:'y'}],
+             panel:{title:'이럴 땐 이것', hl:[1], lines:[{t:'늘 같은 부탁      메모리'},{t:'되풀이하는 일     스킬'}]}},
+            {node:'must', title:'절대 빠뜨리면 안 된다면: 훅',
+             text:'메모리와 스킬은 부탁이고, 훅은 **무조건 실행되는 규칙**이에요. 특정 파일 막기, 기록 남기기에 써요. (모듈 6)',
+             term:[{t:'“이 파일은 절대 읽지 마”', c:'o'},{t:'  → 훅', c:'y'}],
+             panel:{title:'이럴 땐 이것', hl:[2], lines:[{t:'늘 같은 부탁      메모리'},{t:'되풀이하는 일     스킬'},{t:'꼭 지킬 규칙      훅'}]}},
+            {node:'outside', title:'다른 서비스의 정보가 필요하다면: MCP',
+             text:'Notion, GitHub처럼 **바깥에 있고 자주 바뀌는 정보**는 MCP로 연결해요. (모듈 7)',
+             term:[{t:'“노션 회의록에서 찾아줘”', c:'o'},{t:'  → MCP', c:'y'}],
+             panel:{title:'이럴 땐 이것', hl:[3], lines:[{t:'늘 같은 부탁      메모리'},{t:'되풀이하는 일     스킬'},{t:'꼭 지킬 규칙      훅'},{t:'바깥 정보         MCP'}]}},
+            {node:'big', title:'일이 크다면: 계획 모드와 서브에이전트',
+             text:'먼저 `/plan`으로 계획부터 받고, 자료가 많은 조사나 검토는 **서브에이전트**에게 맡겨요. (모듈 8, 9)',
+             term:[{t:'“예약 앱을 만들고 싶어”', c:'o'},{t:'  → /plan 먼저', c:'y'},{t:'“문서 30개 검토해줘”', c:'o'},{t:'  → 서브에이전트', c:'y'}],
+             panel:{title:'이럴 땐 이것', hl:[4,5], lines:[{t:'늘 같은 부탁      메모리'},{t:'되풀이하는 일     스킬'},{t:'꼭 지킬 규칙      훅'},{t:'바깥 정보         MCP'},{t:'큰 일 시작        /plan'},{t:'많은 자료         서브에이전트'}]}},
+            {node:'oops', title:'망칠까 걱정된다면: 되감기',
+             text:'`Esc`를 두 번 누르면 이전으로 돌아갈 수 있어요. 그래서 **겁내지 말고 시도해도 돼요**. 단, 오래 남길 완성본은 git에 저장해요. (모듈 3)',
+             term:[{t:'Esc Esc', c:'p'},{t:'  → 부탁하기 전으로', c:'y'}],
+             panel:{title:'이럴 땐 이것', hl:[6], lines:[{t:'늘 같은 부탁      메모리'},{t:'되풀이하는 일     스킬'},{t:'꼭 지킬 규칙      훅'},{t:'바깥 정보         MCP'},{t:'큰 일 시작        /plan'},{t:'많은 자료         서브에이전트'},{t:'되돌리고 싶다     Esc Esc'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'내가 만든 것들을 한 꾸러미로', start:'prac',
+        goal:'모듈 5의 회의록 스킬과 모듈 8의 검토 전문가를 `my-helper` 플러그인으로 묶고, 검사하고, 끼워서 써 봐요. **모듈 5 실습 1과 모듈 8 실습 1을 먼저** 해 두어야 해요.',
+        steps:{ win: PLUGIN_STEPS(true), mac: PLUGIN_STEPS(false) },
+        success:{
+          screen:{all:[
+            {t:'Provides:', c:'o'},
+            {t:'  ❯ skills: my-helper:meeting-notes', c:'o'},
+            {t:'  ❯ agents: my-helper:easy-reviewer', c:'o'},
+            {t:'✔ Validation passed with warnings', c:'o'},
+            {t:''},
+            {t:'> /my-helper:meeting-notes 다음주 화요일 출시, …', c:'p'},
+            {t:'● ## 회의 요약', c:'o'},
+            {t:'  - 결정한 것: 다음주 화요일 출시', c:'o'}
+          ]},
+          note:'검사 결과에 `skills`와 `agents`가 하나씩 보이고, `/my-helper:meeting-notes`가 회의록을 정리해 주면 성공이에요. 답변 문장은 예시예요.'
+        },
+        errors:[
+          {os:'all', sym:'복사할 때 파일이나 경로를 찾을 수 없다고 나와요',
+           why:'모듈 5의 `meeting-notes` 스킬이나 모듈 8의 `easy-reviewer`를 아직 안 만들었거나, 다른 폴더에 있어요.',
+           fix:'왼쪽 목록에서 모듈 5 실습 1, 모듈 8 실습 1을 먼저 하고 돌아와요. 하나만 있어도 그 하나로 해 볼 수 있어요.'},
+          {os:'all', sym:'검사 결과에 ✘ “Found 2 problems”가 보여요',
+           why:'README나 라이선스가 없다는 뜻이에요. **공개 장터에 올릴 때만** 필요한 조건이라 혼자 쓸 때는 상관없어요.',
+           fix:'맨 마지막 줄이 `Validation passed`인지만 봐요. 그러면 써도 돼요.'},
+          {os:'all', sym:'`/my-helper:meeting-notes`가 없다고 나와요',
+           why:'꾸러미 없이 그냥 `claude`로 켰거나, `skills` 칸이 아닌 곳에 복사했어요.',
+           fix:'`/exit`로 나와서 꾸러미를 끼운 채로 다시 켜요.', cmd:'claude --plugin-dir ./my-helper'},
+          {os:'all', sym:'plugin.json이 잘못됐다고 나와요',
+           why:'따옴표나 쉼표가 하나라도 빠지면 읽지 못해요. 일부만 붙여넣었을 때 자주 생겨요.',
+           fix:'4단계 덩어리를 처음부터 끝까지 다시 붙여넣어요. 같은 파일을 새로 덮어써요.'}
+        ]
+      },
+      {
+        id:'lab2', title:'공식 장터 구경하고, 하나 설치했다 지우기', start:'prac',
+        goal:'공식 장터를 둘러본 다음, 레포에 나오는 `code-review`를 설치하고, 확인하고, 깨끗하게 지워요. 설치와 삭제를 한 번 해 보면 다음부터 겁나지 않아요.',
+        steps:{
+          all:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'플러그인 화면을 열어요. **Discover** 탭에서 어떤 것이 있는지 구경만 하고, 다 봤으면 `Esc`로 닫아요.', cmd:'/plugin', alts:['/plugins'],
+             out:['', '(플러그인 화면이 열려요. 모양은 예시예요)', '  Discover 탭: 장터에 있는 플러그인 목록']},
+            {in:'cl', say:'터미널로 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'공식 장터의 `code-review`를 설치해요. 인터넷에서 파일을 받아 와요.', cmd:'claude plugin install code-review@claude-plugins-official', out:['Installing plugin "code-review@claude-plugins-official"...', '(설치됐다는 안내가 나와요. 모양은 예시예요)']},
+            {in:'sh', say:'설치된 목록을 봐요. 기본으로 들어 있는 것도 함께 보여요.', cmd:'claude plugin list', out:['  ❯ code-review@claude-plugins-official', '    Status: ✔ enabled', '(모양은 예시예요. 다른 플러그인이 더 보일 수 있어요)']},
+            {in:'sh', say:'무엇이 들어 있고 사용량이 얼마나 드는지 봐요.', cmd:'claude plugin details code-review', out:['(들어 있는 명령, 스킬, 훅 개수와 예상 사용량이 나와요)']},
+            {in:'sh', say:'연습이 끝났으니 지워요.', cmd:'claude plugin uninstall code-review', alts:['claude plugin uninstall code-review@claude-plugins-official', 'claude plugin remove code-review'], out:['(지웠다는 안내가 나와요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'claude plugin list', c:'p'},
+            {t:'  ❯ code-review@claude-plugins-official', c:'o'},
+            {t:'    Status: ✔ enabled', c:'o'},
+            {t:''},
+            {t:'claude plugin uninstall code-review', c:'p'},
+            {t:'(지운 뒤 목록을 다시 보면 code-review가 없어요)', c:'m'}
+          ]},
+          note:'화면 모양은 예시예요. 설치 후 목록에 `code-review`가 **보이고**, 지운 뒤에는 **사라지면** 성공이에요.'
+        },
+        errors:[
+          {os:'all', sym:'“Plugin "code-review" not found in marketplace”라고 나와요',
+           why:'내 컴퓨터에 있는 장터 목록이 오래됐거나, 아직 받아 오지 않았어요.',
+           fix:'장터 목록을 새로 받은 다음 다시 설치해요.', cmd:'claude plugin marketplace update claude-plugins-official'},
+          {os:'all', sym:'설치했는데 명령이 안 보여요',
+           why:'이미 켜져 있던 Claude에는 바로 들어오지 않을 수 있어요.',
+           fix:'그 Claude 안에서 `/reload-plugins`를 치거나, 껐다가 다시 켜요.', cmd:'/reload-plugins'},
+          {os:'all', sym:'지우려는데 못 찾겠다고 나와요',
+           why:'이미 지워졌거나 이름을 다르게 썼어요.',
+           fix:'`claude plugin list`로 정확한 이름을 확인해요. 목록에 없으면 이미 지워진 거예요.', cmd:'claude plugin list'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        '플러그인은 스킬, 서브에이전트, 훅, MCP를 한 상자에 담은 밀키트예요. 정해진 모양의 폴더와 이름표(`plugin.json`)만 있으면 돼요.',
+        '`claude --plugin-dir ./폴더`로 설치 없이 시험하고, `/꾸러미이름:명령이름`으로 불러요.',
+        '설치는 `claude plugin install 이름@장터`예요. 처음에는 공식 장터의 것만 쓰고, 안 쓰는 것은 지워요.'
+      ],
+      use:{
+        title:'내 업무에 이렇게: 우리 팀 시작 꾸러미',
+        text:'회의록 스킬, 안내문 검토 전문가, 중요한 파일을 막는 훅을 `our-team` 플러그인 하나로 묶어 두면, 새 동료는 폴더 하나만 받아 바로 같은 방식으로 일할 수 있어요. 앱을 여러 개 만들 때도 내가 자주 쓰는 도구를 꾸러미로 만들어 두면 새 프로젝트마다 다시 설정하지 않아도 돼요.'
+      }
+    }
   }
 };
 
@@ -2782,6 +2996,60 @@ const QUIZ = {
       hint:'예약과 알림은 언제만 작동한다고 했나요?',
       explain:'이런 예약은 **Claude Code가 켜져 있는 동안만** 작동하고, 놓친 것은 건너뛰어요. 중요한 약속은 휴대폰 알람이나 달력을 함께 써요.'
     }
+  ],
+  m10: [
+    {
+      id:'q1', type:'객관식',
+      q:'플러그인을 가장 잘 설명한 것은 무엇일까요?',
+      choices:[
+        {t:'Claude의 새로운 모델', why:'모델은 opus, sonnet처럼 Claude의 두뇌를 고르는 거예요. 플러그인과는 달라요.'},
+        {t:'스킬, 서브에이전트, 훅, MCP를 한 상자에 묶은 꾸러미', why:''},
+        {t:'대화를 저장해 두는 파일', why:'이전 대화는 `claude -c`나 `claude -r`로 이어가요. (모듈 4)'},
+        {t:'인터넷 브라우저에 설치하는 확장 프로그램', why:'이름은 비슷하지만, 여기서 말하는 플러그인은 Claude Code에 끼우는 폴더예요.'}
+      ],
+      answer:1,
+      hint:'그림에서 “밀키트”에 비유했어요. 상자 안에 무엇이 들어 있었나요?',
+      explain:'플러그인은 지금까지 배운 기능들을 **한꺼번에 옮기고 설치할 수 있게** 묶은 폴더예요.'
+    },
+    {
+      id:'q2', type:'객관식',
+      q:'`my-helper` 플러그인 안에 있는 `meeting-notes` 스킬을 직접 부르려면 어떻게 칠까요?',
+      choices:[
+        {t:'`/meeting-notes:my-helper`', why:'순서가 반대예요. 꾸러미 이름이 먼저 와요.'},
+        {t:'`claude plugin meeting-notes`', why:'`claude plugin`은 터미널에서 플러그인을 설치하고 지우는 명령이에요. 스킬을 부르지 않아요.'},
+        {t:'`@my-helper meeting-notes`', why:'`@`는 파일이나 서브에이전트를 콕 집을 때 써요.'},
+        {t:'`/my-helper:meeting-notes`', why:''}
+      ],
+      answer:3,
+      hint:'상자 이름을 먼저, 그다음 안에 든 것의 이름이에요.',
+      explain:'`/꾸러미이름:명령이름` 모양이에요. 앞에 꾸러미 이름이 붙어서, 다른 꾸러미에 같은 이름이 있어도 헷갈리지 않아요.'
+    },
+    {
+      id:'q3', type:'시나리오',
+      q:'처음 보는 블로그에서 “이 주소의 플러그인을 설치하면 Claude가 10배 빨라져요”라고 해요. 어떻게 하는 게 좋을까요?',
+      choices:[
+        {t:'설치하지 않고, 공식 장터에 비슷한 것이 있는지 먼저 찾아본다', why:''},
+        {t:'일단 설치해 보고 이상하면 지운다', why:'플러그인에는 저절로 실행되는 훅이 들어 있을 수 있어서, 지우기 전에 이미 무언가 실행됐을 수 있어요.'},
+        {t:'`bypassPermissions` 모드로 켜고 설치한다', why:'안전장치까지 꺼 버리는 거라 더 위험해요. (모듈 9)'},
+        {t:'동료에게 먼저 설치해 보라고 한다', why:'위험을 다른 사람에게 넘기는 것뿐이에요.'}
+      ],
+      answer:0,
+      hint:'설치하기 전에 확인할 세 가지 가운데 첫 번째가 무엇이었나요?',
+      explain:'플러그인은 내 컴퓨터에서 명령을 실행할 수 있어서 **누가 만들었는지**가 중요해요. 처음에는 Anthropic이 관리하는 공식 장터의 것만 쓰는 게 안전해요.'
+    },
+    {
+      id:'q4', type:'시나리오',
+      q:'총정리 문제예요. “고객 명단 파일은 **무슨 일이 있어도** Claude의 파일 읽기 도구로 열지 못하게” 하고 싶어요. 무엇을 써야 할까요?',
+      choices:[
+        {t:'메모리(`CLAUDE.md`)에 “읽지 마”라고 적는다', why:'메모리는 부탁이라 놓칠 수 있어요. “무슨 일이 있어도”에는 부족해요.'},
+        {t:'스킬을 만든다', why:'스킬은 되풀이하는 일의 순서와 양식이에요. 막는 역할은 아니에요.'},
+        {t:'도구를 쓰기 직전에 막는 훅을 만든다', why:''},
+        {t:'MCP로 연결한다', why:'MCP는 바깥 서비스를 연결하는 어댑터예요. 막는 역할은 아니에요.'}
+      ],
+      answer:2,
+      hint:'총정리 그림에서 “꼭 지켜야 한다” 칸을 떠올려 봐요.',
+      explain:'무조건 지켜야 하는 규칙은 **훅**이에요. 모듈 6의 경비원 훅처럼 `PreToolUse`에서 종료 코드 2로 막아요.'
+    }
   ]
 };
 </script>
@@ -2818,12 +3086,12 @@ function mark(id, k, v = true) {
   const d = S.done[id] = S.done[id] || {};
   if (!!d[k] === v) return;
   d[k] = v; save(); renderProgress();
-  if (v && modPct(id) === 1) toast('모듈을 끝까지 마쳤어요! 채팅에서 “다음”이라고 하면 다음 모듈을 만들어 드려요.');
+  if (v && modPct(id) === 1) toast(COURSE.modules.every(m => modPct(m.id) === 1) ? '모든 모듈을 마쳤어요! 정말 수고했어요.' : '모듈을 끝까지 마쳤어요!');
 }
 function renderProgress() {
   const p = Math.round(COURSE.modules.reduce((a, m) => a + modPct(m.id), 0) / COURSE.modules.length * 100);
   $('#bar').style.width = p + '%'; $('#pct').textContent = p + '%'; $('#barwrap').setAttribute('aria-valuenow', p);
-  renderSide();
+  renderSide(); renderFinish();
 }
 function renderSide() {
   $('#side').innerHTML = '<h2>학습 순서</h2>' + COURSE.modules.map((m, i) => {
@@ -2862,9 +3130,18 @@ function renderModule() {
     <section id="s-sum" class="sec"><h2>요약</h2>
       <ul class="sum">${sm.lines.map(l => `<li>${md(l)}</li>`).join('')}</ul>
       <div class="use"><p class="crumb">이렇게 써먹을 수 있어요</p><h3>${md(sm.use.title)}</h3><p>${md(sm.use.text)}</p></div>
-      <div class="next"><p>다음 모듈은 <b>${esc(sm.next.title)}</b>${eyo(sm.next.title)}.<br>${esc(sm.next.text)}</p>${nextMod && CONTENT[nextMod.id] ? `<button class="btn pri" data-mod="${nextMod.id}">${esc(nextMod.title)} 모듈로 가기</button>` : `<p>채팅에서 <b>“다음”</b>이라고 말해 주세요.</p>`}</div>
+      ${!sm.next ? '<div class="next" id="finish"></div>' : `<div class="next"><p>다음 모듈은 <b>${esc(sm.next.title)}</b>${eyo(sm.next.title)}.<br>${esc(sm.next.text)}</p>${nextMod && CONTENT[nextMod.id] ? `<button class="btn pri" data-mod="${nextMod.id}">${esc(nextMod.title)} 모듈로 가기</button>` : `<p>채팅에서 <b>“다음”</b>이라고 말해 주세요.</p>`}</div>`}
     </section>`;
-  renderViz(); renderLabs(); renderQuiz();
+  renderViz(); renderLabs(); renderQuiz(); renderFinish();
+}
+
+/* 마지막 모듈 끝: 아직 안 끝낸 모듈로 보내거나, 다 했으면 마무리 인사 */
+function renderFinish() {
+  const el = $('#finish'); if (!el) return;
+  const left = COURSE.modules.filter(m => modPct(m.id) < 1);
+  el.innerHTML = left.length
+    ? `<p><b>여기가 마지막 모듈이에요.</b><br>아직 끝내지 않은 모듈이 ${left.length}개 있어요. 천천히 이어서 해도 돼요.</p><button class="btn pri" data-mod="${left[0].id}">${esc(left[0].title)} 이어서 하기</button>`
+    : `<p><b>${COURSE.modules.length}개 모듈을 모두 마쳤어요.</b><br>이제 만들고 싶은 것을 하나 골라 <b>/plan</b>부터 시작해 보세요.</p>`;
 }
 
 /* ---------- 시각화 ---------- */
@@ -2912,6 +3189,9 @@ function renderViz() {
       <button class="btn pri" data-v="next">${last ? '다른 종류도 보기' : '다음'}</button>
       <button class="btn link" data-v="reset">처음부터</button>
     </div>`;
+  /* 좁은 화면: 지금 단계의 점이 보이게 단계 줄만 옆으로 밀어요 */
+  const cur = $('#viz .track li.cur'), sc = cur && cur.closest('.scroll');
+  if (sc) sc.scrollLeft = cur.offsetLeft - (sc.clientWidth - cur.offsetWidth) / 2;
   if (last && P.main) mark(S.cur, 'viz');
 }
 function vizGo(dir) {

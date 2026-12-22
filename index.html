@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -115,8 +115,9 @@ h1{font:700 clamp(38px,6.4vw,58px)/1.06 var(--disp);letter-spacing:-.03em;margin
 .arg{background:var(--acc);color:#fff;border-radius:4px;padding:0 5px}
 .empty .bd{display:grid;place-items:center;text-align:center;font:15px/1.6 var(--sans);color:var(--sec);padding:24px}
 .cap{margin-top:28px;min-height:8em}
-.cap b{display:block;font:600 22px/1.3 var(--disp);letter-spacing:-.015em}
+.cap > b{display:block;font:600 22px/1.3 var(--disp);letter-spacing:-.015em}
 .cap p{margin-top:8px;color:var(--sec);max-width:38em}
+.cap p b{font-weight:600;color:var(--ink)}
 .ctrl{display:flex;align-items:center;gap:12px;margin-top:20px;flex-wrap:wrap}
 .count{color:var(--sec);font-size:15px;font-variant-numeric:tabular-nums;padding:0 4px}
 .btn{min-height:44px;padding:0 22px;border-radius:980px;border:0;background:var(--alt);font-size:15px;font-weight:500;cursor:pointer}
@@ -388,6 +389,42 @@ const HOOK1_WIN = hookJson(HOOK_LOG_WIN), HOOK1_MAC = hookJson(HOOK_LOG_MAC);
 const HOOK2_WIN = hookJson(HOOK_LOG_WIN, HOOK_GUARD_WIN), HOOK2_MAC = hookJson(HOOK_LOG_MAC, HOOK_GUARD_MAC);
 const psWrite = (lines, path) => "$t = @'\n" + lines.join('\n') + "\n'@\n" + '[IO.File]::WriteAllText("$PWD\\' + path + '", $t)';
 const shWrite = (lines, path) => "cat > " + path + " <<'EOF'\n" + lines.join('\n') + "\nEOF";
+
+/* 모듈 8에서 만드는 서브에이전트 파일과 검토할 안내문 */
+const REVIEW_AGENT = [
+  '---',
+  'name: easy-reviewer',
+  'description: Reviews a notice or document for hard words and missing details. Use PROACTIVELY when the user asks to review (검토) a notice (안내문, 공지).',
+  'tools: Read, Grep, Glob',
+  '---',
+  '',
+  'You are a friendly editor for readers with no technical background.',
+  '',
+  'When invoked:',
+  '1. Read the file you were given.',
+  '2. List words a beginner would not understand, each with an easier alternative.',
+  '3. List missing details, such as the date, the time, or who to contact.',
+  '',
+  'Rules:',
+  '- Report only. Do not rewrite the whole text.',
+  '- Answer in Korean, in 6 lines or fewer.'
+];
+const NOTICE_TXT = [
+  '[안내] 다음 주 서버 마이그레이션으로 서비스가 일시 중단됩니다.',
+  '작업 후 캐시를 삭제하고 재접속해 주세요.',
+  '문의는 담당자에게 부탁드립니다.'
+];
+const REVIEW_OUT = [
+  '', '● easy-reviewer에게 맡길게요.',
+  '  (전문가가 따로 일하는 동안 기다려요)',
+  '', '● easy-reviewer의 보고예요.',
+  '  어려운 말: 서버 마이그레이션 → 시스템 이사, 캐시 → 임시 저장 파일',
+  '  빠진 정보: 정확한 날짜와 시간, 담당자 연락처'
+];
+const REVIEW_FIX_OUT = [
+  '', '● notice.txt를 고칠게요. (수정해도 되는지 물어보면 허락해요)',
+  '● 어려운 말을 쉽게 바꾸고, 날짜와 연락처 자리는 빈칸으로 표시했어요.', '(답변 예시예요)'
+];
 
 const CONTENT = {
   m1: {
@@ -1817,6 +1854,210 @@ const CONTENT = {
       },
       next:{title:'서브에이전트', text:'일을 나눠 맡기는 Claude의 전문 도우미들'}
     }
+  },
+  m8: {
+    why: '서브에이전트가 없으면 조사, 검토, 정리를 전부 한 대화에서 하느라 대화가 금방 복잡해지고, 정작 중요한 이야기가 묻혀요.',
+
+    viz: {
+      intro: 'Claude를 **팀장**, 서브에이전트를 **자기 책상이 따로 있는 전문가**라고 생각해 봐요. 팀장은 일을 맡기고 보고만 받아요. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'flow', label:'일을 맡기는 모습', main:true,
+          nodes: [
+            {id:'solo', label:'혼자 다 하기'}, {id:'give', label:'맡기기'}, {id:'desk', label:'새 책상'},
+            {id:'work', label:'따로 일하기'}, {id:'report', label:'보고만 받기'}, {id:'team', label:'여럿이 동시에'}
+          ],
+          steps: [
+            {node:'solo', title:'혼자 다 하면 책상이 금방 어질러져요',
+             text:'자료 조사를 시키면 Claude가 읽은 내용이 전부 **지금 대화**(팀장 책상)에 쌓여요. 책상 크기는 정해져 있어서, 많이 쌓이면 앞에서 한 중요한 이야기가 묻혀요.',
+             term:[{t:'> 문서 20개 읽고 문제점 찾아줘', c:'p'},{t:''},{t:'● 문서 1 읽는 중…', c:'o'},{t:'● 문서 2 읽는 중…', c:'o'},{t:'  (읽은 내용이 모두 이 대화에 쌓여요)', c:'m'}],
+             panel:{title:'팀장 책상 (지금 대화)', hl:[1,2,3], lines:[{t:'내가 한 부탁'},{t:'문서 1 전체 내용'},{t:'문서 2 전체 내용'},{t:'… 문서 20까지 전부'}]}},
+            {node:'give', title:'팀장이 전문가에게 일을 맡겨요',
+             text:'서브에이전트가 있으면 Claude(팀장)는 직접 하지 않고 **맞는 전문가를 골라** 맡겨요. 내 부탁과 전문가의 소개글(`description`)을 비교해서 골라요. 스킬을 고를 때와 같은 원리예요.',
+             term:[{t:'> 문서 20개 검토해줘', c:'p'},{t:''},{t:'● 검토 전문가에게 맡길게요.', c:'y'}],
+             panel:{title:'팀장 책상 (지금 대화)', hl:[1], lines:[{t:'내가 한 부탁'},{t:'“검토 전문가에게 맡김”'}]}},
+            {node:'desk', title:'전문가는 깨끗한 새 책상에서 시작해요',
+             text:'서브에이전트는 **자기만의 새 대화창**에서 일해요. 우리가 지금까지 나눈 이야기는 모르고, 팀장이 건네준 내용만 알아요. 그래서 **필요한 정보(파일 이름, 원하는 결과)를 부탁에 꼭 넣어야** 해요.',
+             term:[{t:'팀장 → 전문가', c:'y'},{t:'  “notice.txt를 읽고 어려운 말을 찾아 주세요”', c:'o'}],
+             panel:{title:'전문가 책상 (따로 있는 대화)', hl:[0,1], lines:[{t:'전문가의 역할 설명'},{t:'팀장이 건네준 부탁'},{t:'우리가 나눈 이전 대화 (없음)', c:'m'}]}},
+            {node:'work', title:'어질러지는 건 전문가 책상이에요',
+             text:'전문가가 읽은 자료는 전문가 책상에만 쌓여요. 레포에 따르면 서브에이전트는 기본으로 **뒤에서(백그라운드)** 일해서, 그동안 나는 팀장과 다른 이야기를 이어갈 수 있어요.',
+             term:[{t:'● 전문가가 뒤에서 일하는 중…', c:'y'},{t:''},{t:'> 그동안 다른 것 하나 물어볼게', c:'p'}],
+             panel:{title:'전문가 책상 (따로 있는 대화)', hl:[2,3], lines:[{t:'전문가의 역할 설명'},{t:'팀장이 건네준 부탁'},{t:'문서 1 전체 내용'},{t:'… 문서 20까지 전부'}]}},
+            {node:'report', title:'팀장은 보고서 한 장만 받아요',
+             text:'일이 끝나면 **결과만 추려서** 팀장에게 돌아와요. 팀장 책상은 여전히 깨끗하고, 팀장은 그 보고를 바탕으로 나에게 답해요.',
+             term:[{t:'● 검토가 끝났어요.', c:'o'},{t:'  고칠 곳 3군데를 찾았어요.', c:'o'},{t:'(답변 예시예요)', c:'m'}],
+             panel:{title:'팀장 책상 (지금 대화)', hl:[2], lines:[{t:'내가 한 부탁'},{t:'“검토 전문가에게 맡김”'},{t:'보고서: 고칠 곳 3군데'}]}},
+            {node:'team', title:'여러 전문가가 동시에 일할 수도 있어요',
+             text:'서로 상관없는 일이면 전문가 여러 명에게 **동시에** 맡길 수 있어요. 단, 전문가마다 사용량을 따로 써요. 레포도 맡긴다고 **더 똑똑한 답이 나오는 건 아니라고** 해요. 얻는 건 동시에 하기, 새로운 눈, 깨끗한 책상이에요.',
+             term:[{t:'팀장 ─ 검토 전문가   → 보고', c:'o'},{t:'     ├ 조사 전문가   → 보고', c:'o'},{t:'     └ 문서 전문가   → 보고', c:'o'}],
+             panel:{title:'팀장 책상 (지금 대화)', hl:[1,2,3], lines:[{t:'내가 한 부탁'},{t:'보고서: 검토 결과'},{t:'보고서: 조사 결과'},{t:'보고서: 문서 초안'}]}}
+          ]
+        },
+        {
+          id:'make', label:'전문가 만들고 부르기',
+          nodes: [
+            {id:'builtin', label:'이미 있는 전문가'}, {id:'card', label:'소개 파일'}, {id:'tools', label:'도구 제한'},
+            {id:'call', label:'부르는 법'}, {id:'where', label:'저장 위치'}, {id:'when', label:'쓰지 않을 때'}
+          ],
+          steps: [
+            {node:'builtin', title:'기본으로 들어 있는 전문가들',
+             text:'아무것도 만들지 않아도 Claude Code에는 전문가가 들어 있어요. 예를 들어 **Explore**는 파일을 고치지 않고 찾아보기만 하고, **Plan**은 계획을 짜고, **general-purpose**는 복잡한 일을 두루 맡아요.',
+             term:[{t:'Explore           찾아보기만 (읽기 전용)', c:'o'},{t:'Plan              계획 세우기', c:'o'},{t:'general-purpose   여러 단계의 복잡한 일', c:'o'}],
+             panel:{title:'전문가 명단', hl:[0], lines:[{t:'기본 전문가: Explore, Plan, general-purpose 등'}]}},
+            {node:'card', title:'내 전문가는 소개 파일 하나로 만들어요',
+             text:'`.claude/agents/이름.md` 파일 하나가 전문가 한 명이에요. 위쪽에 **이름과 소개**, 아래쪽에 **일하는 방법**을 적어요. 레포는 Claude에게 만들어 달라고 하는 방법을 **추천**해요.',
+             term:[{t:'---', c:'m'},{t:'name: easy-reviewer', c:'y'},{t:'description: Reviews a notice for hard words…', c:'y'},{t:'tools: Read, Grep, Glob', c:'o'},{t:'---', c:'m'},{t:'You are a friendly editor…', c:'o'}],
+             panel:{title:'전문가 명단', hl:[1], lines:[{t:'기본 전문가: Explore, Plan, general-purpose 등'},{t:'내 전문가: easy-reviewer'}]}},
+            {node:'tools', title:'tools로 할 수 있는 일을 정해요',
+             text:'`tools: Read, Grep, Glob`이라고 적으면 **읽고 찾기만** 할 수 있고 파일은 못 고쳐요. 검토만 할 사람에게 열람증만 주는 것과 같아요. 이 줄을 빼면 **모든 도구**를 쓸 수 있으니, 꼭 필요한 것만 적는 게 좋아요.',
+             term:[{t:'tools: Read, Grep, Glob   → 읽기, 찾기만', c:'y'},{t:'(tools 줄 없음)            → 모든 도구', c:'o'}],
+             panel:{title:'easy-reviewer가 할 수 있는 일', hl:[0,1], lines:[{t:'파일 읽기      가능'},{t:'내용 찾기      가능'},{t:'파일 고치기    불가', c:'m'},{t:'명령 실행      불가', c:'m'}]}},
+            {node:'call', title:'부르는 방법은 세 가지예요',
+             text:'① 평소처럼 부탁하면 Claude가 알아서 맡겨요. ② 이름을 말해서 맡겨요. ③ `@`로 콕 집으면 **반드시** 그 전문가가 맡아요. 소개글에 “use PROACTIVELY”를 넣으면 Claude가 더 적극적으로 맡겨요.',
+             term:[{t:'> 이 안내문 검토해줘', c:'p'},{t:'> easy-reviewer 서브에이전트로 notice.txt 검토해줘', c:'p'},{t:'> @"easy-reviewer (agent)" notice.txt 검토해줘', c:'p'}],
+             panel:{title:'얼마나 확실하게 부르나', hl:[0,1,2], lines:[{t:'평소 말투    Claude가 판단해요'},{t:'이름 말하기  그 전문가를 써 달라고 부탁'},{t:'@로 부르기   꼭 그 전문가가 맡아요'}]}},
+            {node:'where', title:'어디에 두느냐로 쓰는 범위가 달라요',
+             text:'`.claude/agents/`는 **이 프로젝트**에서 쓰고 git으로 팀과 나눌 수 있어요. `~/.claude/agents/`는 **나의 모든 프로젝트**에서 써요. 이름이 같으면 스킬과 반대로 **프로젝트 쪽이 이겨요**.',
+             term:[{t:'.claude/agents/      이 프로젝트', c:'y'},{t:'~/.claude/agents/    나의 모든 프로젝트', c:'o'}],
+             panel:{title:'이름이 같을 때', hl:[0,1], lines:[{t:'서브에이전트   프로젝트 > 개인'},{t:'스킬           개인 > 프로젝트'}]}},
+            {node:'when', title:'간단한 일은 그냥 팀장에게',
+             text:'전문가는 새 책상에서 처음부터 자료를 읽어야 해서 시간이 더 걸려요. 레포는 **한 번에 끝나는 간단한 일에는 쓰지 말라**고 해요. 자료가 많거나, 전문 역할이 필요하거나, 동시에 할 일이 있을 때 써요.',
+             term:[{t:'맡기기 좋은 일', c:'y'},{t:'  긴 조사, 여러 단계의 일, 동시에 할 일', c:'o'},{t:'그냥 부탁할 일', c:'y'},{t:'  짧은 질문, 한 줄 고치기', c:'o'}],
+             panel:{title:'스킬과 무엇이 다를까', hl:[1], lines:[{t:'스킬           팀장이 보는 요리법'},{t:'서브에이전트   따로 일하는 전문가'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'읽기만 하는 검토 전문가 만들기', start:'prac',
+        goal:'안내문을 읽고 어려운 말과 빠진 정보를 찾아 주는 전문가 `easy-reviewer`를 만들어요. 전문가는 보고만 하고, 고치는 일은 팀장(Claude)이 해요.',
+        steps:{
+          win:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요.', cmd:String.raw`cd ~\claude-practice`, cd:'prac', alts:['cd ~/claude-practice']},
+            {in:'sh', say:'전문가 소개 파일을 넣을 폴더를 만들어요.', cmd:String.raw`New-Item -ItemType Directory -Force .claude\agents | Out-Null`, alts:['New-Item -ItemType Directory -Force .claude/agents | Out-Null']},
+            {in:'sh', say:'전문가 소개 파일을 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요.', cmd:psWrite(REVIEW_AGENT, '.claude\\agents\\easy-reviewer.md')},
+            {in:'sh', say:'검토할 안내문을 만들어요. 일부러 어려운 말을 넣고 날짜와 연락처를 뺐어요.', cmd:psWrite(NOTICE_TXT, 'notice.txt')},
+            {in:'sh', say:'소개 파일이 잘 들어갔는지 봐요.', cmd:String.raw`Get-ChildItem -Name .claude\agents`, alts:['Get-ChildItem -Name .claude/agents'], out:['easy-reviewer.md'], after:'`easy-reviewer.md`가 보이면 성공이에요.'},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'전문가 명단에 있는지 물어봐요.', cmd:'지금 쓸 수 있는 서브에이전트를 알려줘', need:['서브에이전트', 'subagent'],
+             out:['', '● 쓸 수 있는 서브에이전트예요.', '  - easy-reviewer: 안내문의 어려운 말과 빠진 정보를 찾아요', '  - Explore, Plan, general-purpose 등 (기본)', '(답변 예시예요)']},
+            {in:'cl', say:'이름을 말해서 일을 맡겨요. **“맡겼어요”라는 답이 먼저** 나오고, 잠시 뒤에 보고가 와요. 그대로 기다리면 돼요.', cmd:'easy-reviewer 서브에이전트로 notice.txt 검토해줘', need:'easy-reviewer',
+             out:REVIEW_OUT.concat(['(답변 예시예요)'])},
+            {in:'cl', say:'보고를 받았으니, 고치는 건 팀장에게 부탁해요. 수정해도 되는지 물어보면 허락해요.', cmd:'검토 결과대로 notice.txt를 고쳐줘. 모르는 정보는 빈칸으로 남겨줘', need:['고쳐', '수정'],
+             out:REVIEW_FIX_OUT}
+          ],
+          mac:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'연습 폴더로 가요.', cmd:'cd ~/claude-practice', cd:'prac'},
+            {in:'sh', say:'전문가 소개 파일을 넣을 폴더를 만들어요.', cmd:'mkdir -p .claude/agents'},
+            {in:'sh', say:'전문가 소개 파일을 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요.', cmd:shWrite(REVIEW_AGENT, '.claude/agents/easy-reviewer.md')},
+            {in:'sh', say:'검토할 안내문을 만들어요. 일부러 어려운 말을 넣고 날짜와 연락처를 뺐어요.', cmd:shWrite(NOTICE_TXT, 'notice.txt')},
+            {in:'sh', say:'소개 파일이 잘 들어갔는지 봐요.', cmd:'ls .claude/agents/', alts:['ls .claude/agents'], out:['easy-reviewer.md'], after:'`easy-reviewer.md`가 보이면 성공이에요.'},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'전문가 명단에 있는지 물어봐요.', cmd:'지금 쓸 수 있는 서브에이전트를 알려줘', need:['서브에이전트', 'subagent'],
+             out:['', '● 쓸 수 있는 서브에이전트예요.', '  - easy-reviewer: 안내문의 어려운 말과 빠진 정보를 찾아요', '  - Explore, Plan, general-purpose 등 (기본)', '(답변 예시예요)']},
+            {in:'cl', say:'이름을 말해서 일을 맡겨요. **“맡겼어요”라는 답이 먼저** 나오고, 잠시 뒤에 보고가 와요. 그대로 기다리면 돼요.', cmd:'easy-reviewer 서브에이전트로 notice.txt 검토해줘', need:'easy-reviewer',
+             out:REVIEW_OUT.concat(['(답변 예시예요)'])},
+            {in:'cl', say:'보고를 받았으니, 고치는 건 팀장에게 부탁해요. 수정해도 되는지 물어보면 허락해요.', cmd:'검토 결과대로 notice.txt를 고쳐줘. 모르는 정보는 빈칸으로 남겨줘', need:['고쳐', '수정'],
+             out:REVIEW_FIX_OUT}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> easy-reviewer 서브에이전트로 notice.txt 검토해줘', c:'p'},
+            {t:''},
+            {t:'● easy-reviewer의 보고예요.', c:'o'},
+            {t:'  어려운 말: 서버 마이그레이션 → 시스템 이사, 캐시 → 임시 저장 파일', c:'o'},
+            {t:'  빠진 정보: 정확한 날짜와 시간, 담당자 연락처', c:'o'}
+          ]},
+          note:'답변 문장과 화면 모양은 예시예요. 화면에 `easy-reviewer`가 일했다는 표시가 있고, **어려운 말**과 **빠진 정보**가 보고로 돌아오면 성공이에요.'
+        },
+        errors:[
+          {os:'all', sym:'명단에 easy-reviewer가 없어요',
+           why:'파일 위치가 다르거나, 맨 윗줄이 `---`로 시작하지 않거나, Claude를 켠 다음에 파일을 만들었을 수 있어요.',
+           fix:'6단계 명령으로 파일이 `.claude/agents` 안에 있는지 봐요. 있으면 `/exit`로 나갔다가 `claude`로 다시 켜요.'},
+          {os:'all', sym:'Claude가 전문가에게 안 맡기고 직접 해요',
+           why:'간단한 일이면 Claude가 직접 하는 게 낫다고 판단할 수 있어요.',
+           fix:'`@`로 콕 집어 부르면 반드시 그 전문가가 맡아요.', cmd:'@"easy-reviewer (agent)" notice.txt 검토해줘'},
+          {os:'all', sym:'`/agents`를 쳤는데 만들기 화면이 안 나와요',
+           why:'인터넷의 옛날 글에는 `/agents`로 만든다고 나오지만, 레포에 따르면 그 화면은 **v2.1.198부터 없어졌어요**.',
+           fix:'이 실습처럼 파일을 직접 쓰거나, 실습 2처럼 Claude에게 만들어 달라고 해요.'},
+          {os:'win', sym:'안내문의 한글이 깨져 보여요',
+           why:'윈도우 PowerShell의 `Get-Content`가 한글 파일을 다른 방식으로 읽어서 그래요. 파일 자체는 멀쩡해요.',
+           fix:'`-Encoding UTF8`을 붙여서 봐요.', cmd:'Get-Content -Encoding UTF8 notice.txt'}
+        ]
+      },
+      {
+        id:'lab2', title:'Claude에게 전문가를 만들어 달라고 하고, 둘을 이어서 쓰기', start:'prac',
+        goal:'레포가 추천하는 방법대로 **말로 부탁해서** 두 번째 전문가를 만들어요. 그다음 검토 전문가와 요약 전문가를 순서대로 일하게 해요. 실습 1을 먼저 해 주세요.',
+        steps:{
+          win:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'새 전문가를 만들어 달라고 해요. **이름, 할 일, 쓸 도구, 저장할 곳**을 말해 주는 게 요령이에요. 파일을 만들어도 되는지 물어보면 허락해요.', cmd:'이 프로젝트에 서브에이전트를 만들어줘. 이름은 easy-summarizer, 하는 일은 파일을 읽고 초보자도 알 수 있는 한 문장으로 요약하기, 도구는 Read만 쓰게 해줘', need:'easy-summarizer',
+             out:['', '● .claude/agents/easy-summarizer.md 파일을 만들게요. (허락을 물어보면 허락해요)', '● 만들었어요. 읽기 도구만 쓰는 요약 전문가예요.', '(답변 예시예요)']},
+            {in:'cl', say:'나와서 무엇을 만들었는지 확인해요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'Claude가 쓴 소개 파일을 읽어 봐요. `name`, `description`, `tools: Read`가 있는지 봐요.', cmd:String.raw`Get-Content -Encoding UTF8 .claude\agents\easy-summarizer.md`, alts:['Get-Content -Encoding UTF8 .claude/agents/easy-summarizer.md'],
+             out:['---', 'name: easy-summarizer', 'description: Summarizes a file in one plain sentence for beginners.', 'tools: Read', '---', '(아래에 일하는 방법이 이어져요. 내용은 예시예요)']},
+            {in:'sh', say:'새 전문가를 명단에 올리기 위해 다시 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'두 전문가를 **순서대로** 일하게 해요.', cmd:'먼저 easy-reviewer 서브에이전트로 notice.txt를 검토하고, 그다음 easy-summarizer 서브에이전트로 한 문장으로 요약해줘', need:'easy-summarizer',
+             out:['', '● easy-reviewer: 검토를 마쳤어요. 날짜와 연락처가 비어 있어요.', '● easy-summarizer: “다음 주에 시스템 이사로 잠시 서비스를 쓸 수 없어요.”', '(답변 예시예요)']}
+          ],
+          mac:[
+            {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'새 전문가를 만들어 달라고 해요. **이름, 할 일, 쓸 도구, 저장할 곳**을 말해 주는 게 요령이에요. 파일을 만들어도 되는지 물어보면 허락해요.', cmd:'이 프로젝트에 서브에이전트를 만들어줘. 이름은 easy-summarizer, 하는 일은 파일을 읽고 초보자도 알 수 있는 한 문장으로 요약하기, 도구는 Read만 쓰게 해줘', need:'easy-summarizer',
+             out:['', '● .claude/agents/easy-summarizer.md 파일을 만들게요. (허락을 물어보면 허락해요)', '● 만들었어요. 읽기 도구만 쓰는 요약 전문가예요.', '(답변 예시예요)']},
+            {in:'cl', say:'나와서 무엇을 만들었는지 확인해요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+            {in:'sh', say:'Claude가 쓴 소개 파일을 읽어 봐요. `name`, `description`, `tools: Read`가 있는지 봐요.', cmd:'cat .claude/agents/easy-summarizer.md',
+             out:['---', 'name: easy-summarizer', 'description: Summarizes a file in one plain sentence for beginners.', 'tools: Read', '---', '(아래에 일하는 방법이 이어져요. 내용은 예시예요)']},
+            {in:'sh', say:'새 전문가를 명단에 올리기 위해 다시 켜요.', cmd:'claude', out:START_OUT},
+            {in:'cl', say:'두 전문가를 **순서대로** 일하게 해요.', cmd:'먼저 easy-reviewer 서브에이전트로 notice.txt를 검토하고, 그다음 easy-summarizer 서브에이전트로 한 문장으로 요약해줘', need:'easy-summarizer',
+             out:['', '● easy-reviewer: 검토를 마쳤어요. 날짜와 연락처가 비어 있어요.', '● easy-summarizer: “다음 주에 시스템 이사로 잠시 서비스를 쓸 수 없어요.”', '(답변 예시예요)']}
+          ]
+        },
+        success:{
+          screen:{all:[
+            {t:'> 먼저 easy-reviewer 서브에이전트로 …, 그다음 easy-summarizer …', c:'p'},
+            {t:''},
+            {t:'● easy-reviewer: 검토를 마쳤어요. 날짜와 연락처가 비어 있어요.', c:'o'},
+            {t:'● easy-summarizer: “다음 주에 시스템 이사로 잠시 서비스를 쓸 수 없어요.”', c:'o'}
+          ]},
+          note:'답변 문장과 화면 모양은 예시예요. 두 전문가의 이름이 **차례로** 보이고 마지막에 한 문장 요약이 나오면 성공이에요.'
+        },
+        errors:[
+          {os:'all', sym:'파일을 못 찾는다고 나와요 (easy-summarizer.md)',
+           why:'Claude가 이름을 조금 다르게 지었거나 다른 곳(`~/.claude/agents/`)에 저장했을 수 있어요.',
+           fix:'Claude 안에서 “방금 만든 서브에이전트 파일이 어디 있어?”라고 물어봐요.'},
+          {os:'all', sym:'도구가 Read 말고 더 많이 적혀 있어요',
+           why:'Claude가 필요하다고 생각한 도구를 더 넣었을 수 있어요. `tools` 줄이 아예 없으면 모든 도구를 쓸 수 있어요.',
+           fix:'Claude 안에서 “easy-summarizer의 tools를 Read만 남겨줘”라고 부탁해요. 만들어 준 파일은 한 번 읽어 보는 습관이 좋아요.'},
+          {os:'all', sym:'일하는 전문가를 멈추고 싶어요',
+           why:'서브에이전트는 뒤에서 일하기 때문에 화면에 안 보여도 돌고 있을 수 있어요.',
+           fix:'레포에 따르면 `Ctrl+X` 다음 `Ctrl+K`를 누르면 뒤에서 일하는 전문가를 모두 멈춰요. 3초 안에 **두 번** 눌러야 확정돼요.'},
+          {os:'all', sym:'실습이 끝났으니 전문가를 지우고 싶어요',
+           why:'파일 하나가 전문가 한 명이라서, 파일을 지우면 다음에 켤 때 명단에서 빠져요.',
+           fix:'Claude 안에서 “.claude/agents 폴더의 easy-summarizer.md를 지워줘”라고 부탁하고, 지울 파일 이름을 확인한 뒤 허락해요.'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        '서브에이전트는 자기 책상(대화창)이 따로 있는 전문가예요. 어질러지는 일은 거기서 하고, 지금 대화에는 보고만 돌아와요.',
+        '`.claude/agents/이름.md` 파일 하나가 전문가 한 명이에요. Claude에게 만들어 달라고 해도 돼요. `tools`로 꼭 필요한 도구만 줘요.',
+        '전문가는 우리의 이전 대화를 몰라요. 파일 이름과 원하는 결과를 부탁에 꼭 넣어요. 간단한 일은 맡기지 말고 그냥 부탁해요.'
+      ],
+      use:{
+        title:'내 앱 만들기에 이렇게: 만드는 사람과 검토하는 사람 나누기',
+        text:'앱을 만들 때 Claude가 화면을 만들고 나면, 읽기만 하는 검토 전문가에게 “처음 쓰는 사람이 헷갈릴 문구를 찾아줘”라고 맡겨 봐요. 만든 과정을 모르는 전문가라서 **새로운 눈**으로 봐 줘요. 업무에서는 고객 안내문이나 제안서를 보내기 전에 `easy-reviewer`를 거치게 할 수 있어요.'
+      },
+      next:{title:'고급 기능', text:'계획 먼저 세우기, 권한 조절 등 Claude Code를 더 깊게 쓰는 법'}
+    }
   }
 };
 
@@ -2197,6 +2438,60 @@ const QUIZ = {
       answer:2,
       hint:'레포의 기준: 바깥 데이터가 필요하고, 자주 바뀌는가?',
       explain:'바깥에 있고 **자주 바뀌는 데이터**는 MCP로 그때그때 가져와요. 잘 안 바뀌는 선호와 규칙은 메모리에 적어요.'
+    }
+  ],
+  m8: [
+    {
+      id:'q1', type:'객관식',
+      q:'서브에이전트에게 일을 맡기면 지금 대화에는 무엇이 돌아올까요?',
+      choices:[
+        {t:'서브에이전트가 읽은 자료 전부', why:'읽은 자료는 서브에이전트의 책상(대화창)에만 쌓여요. 그래서 지금 대화가 깨끗하게 유지돼요.'},
+        {t:'아무것도 돌아오지 않는다', why:'일이 끝나면 결과를 팀장(Claude)에게 보고해요.'},
+        {t:'추려진 결과(보고)만', why:''},
+        {t:'새로운 `CLAUDE.md` 파일', why:'`CLAUDE.md`는 모듈 2의 메모리예요. 서브에이전트가 일을 마쳤다고 생기지 않아요.'}
+      ],
+      answer:2,
+      hint:'그림에서 팀장 책상에 마지막으로 올라온 것이 무엇이었나요?',
+      explain:'서브에이전트는 따로 있는 대화창에서 일하고 **결과만 추려서** 돌려줘요. 그래서 자료가 많은 일도 지금 대화를 어지럽히지 않아요.'
+    },
+    {
+      id:'q2', type:'시나리오',
+      q:'문서를 **검토만** 하고 절대 고치지는 않는 서브에이전트를 만들고 싶어요. 가장 확실한 방법은 무엇일까요?',
+      choices:[
+        {t:'`tools: Read, Grep, Glob`만 적는다', why:''},
+        {t:'`tools` 줄을 아예 뺀다', why:'반대예요. `tools`를 빼면 **모든 도구**를 쓸 수 있어서 파일도 고칠 수 있어요.'},
+        {t:'이름을 `read-only`라고 짓는다', why:'이름은 부를 때 쓰는 것일 뿐, 할 수 있는 일을 막아 주지 않아요.'},
+        {t:'본문에 “고치지 마세요”라고만 적는다', why:'도움은 되지만 **부탁**일 뿐이에요. 도구 자체를 안 주는 쪽이 더 확실해요.'}
+      ],
+      answer:0,
+      hint:'검토하는 사람에게 “열람증만” 준다고 했던 줄이 있어요.',
+      explain:'`tools`에 읽기와 찾기 도구만 적으면 고치는 도구가 없어서 파일을 바꿀 수 없어요. 레포도 **꼭 필요한 도구만** 주라고 해요.'
+    },
+    {
+      id:'q3', type:'시나리오',
+      q:'30분 동안 Claude와 안내문 이야기를 한 뒤 “아까 말한 대로 검토해줘”라며 서브에이전트에게 맡겼더니 엉뚱한 결과가 나왔어요. 가장 그럴듯한 이유는?',
+      choices:[
+        {t:'서브에이전트는 한국어를 못 한다', why:'한국어로도 일할 수 있어요. 실습의 `easy-reviewer`도 한국어로 답하게 했어요.'},
+        {t:'서브에이전트는 하루에 한 번만 쓸 수 있다', why:'그런 제한은 레포에 없어요.'},
+        {t:'파일을 먼저 GitHub에 올려야 한다', why:'서브에이전트는 내 폴더의 파일을 바로 읽을 수 있어요.'},
+        {t:'서브에이전트는 이전 대화를 모른 채 새로 시작해서, 필요한 내용을 전달받지 못했다', why:''}
+      ],
+      answer:3,
+      hint:'전문가의 책상은 처음에 어떤 상태였나요?',
+      explain:'서브에이전트는 **깨끗한 새 대화창**에서 시작해요. “아까 말한 대로” 대신 파일 이름, 확인할 점, 원하는 결과를 부탁에 직접 적어 줘요.'
+    },
+    {
+      id:'q4', type:'객관식',
+      q:'다음 중 서브에이전트에게 맡기기에 **가장 알맞은** 일은 무엇일까요?',
+      choices:[
+        {t:'파일 이름 하나 바꾸기', why:'한 번에 끝나는 간단한 일이에요. 맡기면 오히려 느려져요.'},
+        {t:'문서 30개를 읽고 공통된 문제점 찾기', why:''},
+        {t:'“고마워”라고 인사하기', why:'맡길 일이 아니라 그냥 대화예요.'},
+        {t:'오타 한 글자 고치기', why:'바로 부탁하는 게 빨라요. 레포도 간단한 한 가지 일에는 쓰지 말라고 해요.'}
+      ],
+      answer:1,
+      hint:'어떤 일이 팀장 책상을 가장 많이 어지럽힐까요?',
+      explain:'읽을 자료가 많은 긴 조사는 서브에이전트가 잘 맞아요. 30개 문서의 내용은 전문가 책상에 두고, 지금 대화에는 찾은 문제점만 돌아와요.'
     }
   ]
 };

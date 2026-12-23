@@ -18,7 +18,7 @@ claude.ai 아티팩트로 열면 진행 기록이 내 계정에 저장돼서 다
 4. 퀴즈 (힌트, 정답 해설, 틀린 문제 다시 풀기)
 5. 요약
 
-10개 모듈이 모두 열려 있어요: 슬래시 명령, 메모리(CLAUDE.md), 체크포인트, CLI 기초, 스킬, 훅, MCP, 서브에이전트, 고급 기능, 플러그인.
+11개 모듈이 모두 열려 있어요: 슬래시 명령, 메모리(CLAUDE.md), 체크포인트, CLI 기초, 스킬, 훅, MCP, 서브에이전트, 고급 기능, 플러그인, 하네스와 폴더 세팅.
 
 ## 내용 고치기
 
@@ -27,3 +27,5 @@ claude.ai 아티팩트로 열면 진행 기록이 내 계정에 저장돼서 다
 ## 출처
 
 내용은 [luongnv89/claude-howto](https://github.com/luongnv89/claude-howto) (MIT License, Copyright (c) 2024 luongnv89)를 바탕으로 한국어로 다시 정리했어요.
+
+모듈 11(하네스와 폴더 세팅)은 이 레포에 없는 주제가 섞여 있어서 Claude Code 공식 문서와 OpenAI, Birgitta Böckeler의 글도 참고했어요. 링크는 모듈 11의 요약 아래에 있어요.

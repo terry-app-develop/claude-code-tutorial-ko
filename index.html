@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claude Code 따라하기</title>
-<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기), 고급 기능(계획 모드 /plan, 권한 모드, /effort, /loop), 플러그인(plugin.json, /plugin, 공식 장터) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
+<meta name="claude:search" content="Claude Code 사용법을 터미널에서 직접 따라 하며 배우는 한국어 인터랙티브 학습 사이트. 모듈마다 클릭하면 한 단계씩 움직이는 그림, Windows PowerShell과 macOS 터미널 탭이 있는 복사용 명령 카드, 힌트를 주는 퀴즈, 요약이 있다. 지금은 슬래시 명령, 메모리(CLAUDE.md), 체크포인트와 되감기, CLI 기초(claude -p, -c, -r, 파이프), 스킬(SKILL.md 자동 호출, 개인/프로젝트 스킬), 훅(PreToolUse, PostToolUse, settings.json), MCP(claude mcp add, /mcp, Notion 연결), 서브에이전트(.claude/agents, tools 제한, 검토 전문가 만들기), 고급 기능(계획 모드 /plan, 권한 모드, /effort, /loop), 플러그인(plugin.json, /plugin, 공식 장터), 하네스 엔지니어링과 작업 폴더 세팅(CLAUDE.md, .claude/rules, skills, agents, settings.json, memory) 모듈이 열려 있다. 흰 바탕에 시스템 글꼴과 파란색 하나만 쓴 미니멀한 애플 스타일로, 왼쪽 모듈 목록과 위쪽 진행률 막대가 있는 강의 노트, 튜토리얼, 코스 형태.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -204,6 +204,10 @@ details.err[open] summary::after{transform:translateY(-25%) rotate(-135deg)}
 .use h3{font:600 24px/1.3 var(--disp);letter-spacing:-.015em}
 .use p{margin-top:12px;max-width:38em}
 .use code{background:var(--alt2)}
+.srcs{margin-top:32px}
+.srcs ul{margin:8px 0 0;padding:0;list-style:none}
+.srcs a{display:inline-block;padding:6px 0;color:var(--acc);text-decoration:none;overflow-wrap:anywhere}
+.srcs a:hover{text-decoration:underline}
 .next{margin-top:48px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .next p{color:var(--sec)}
 .next b{color:var(--ink);font-weight:600}
@@ -266,7 +270,8 @@ const COURSE = {
     {id:'m7',  title:'MCP',          en:'MCP',                folder:'05-mcp',               time:'1시간'},
     {id:'m8',  title:'서브에이전트', en:'Subagents',          folder:'04-subagents',         time:'1시간 30분'},
     {id:'m9',  title:'고급 기능',    en:'Advanced Features',  folder:'09-advanced-features', time:'2~3시간'},
-    {id:'m10', title:'플러그인',     en:'Plugins',            folder:'07-plugins',           time:'2시간'}
+    {id:'m10', title:'플러그인',     en:'Plugins',            folder:'07-plugins',           time:'2시간'},
+    {id:'m11', title:'하네스와 폴더 세팅', en:'Harness Engineering', src:'공식 문서와 레포의 `02-memory` 폴더를 바탕으로 했어요.', time:'1시간 30분'}
   ]
 };
 
@@ -286,8 +291,8 @@ const SKILL_LINES = [
 /* 연습 터미널에 보여줄 가짜 화면(out), 성공 후 바뀌는 폴더(cd), 함께 인정할 다른 표기(alts) */
 const START_OUT = ['', '(Claude Code 시작 화면이 나와요. 여기부터는 Claude 안이에요.)'];
 const PROMPTS = {
-  win: {home: String.raw`PS C:\Users\나>`, prac: String.raw`PS C:\Users\나\claude-practice>`},
-  mac: {home: '나@MacBook ~ %', prac: '나@MacBook claude-practice %'}
+  win: {home: String.raw`PS C:\Users\나>`, prac: String.raw`PS C:\Users\나\claude-practice>`, office: String.raw`PS C:\Users\나\my-office>`},
+  mac: {home: '나@MacBook ~ %', prac: '나@MacBook claude-practice %', office: '나@MacBook my-office %'}
 };
 
 /* 모듈 2에서 만드는 파일 내용 */
@@ -467,6 +472,124 @@ const PLUGIN_STEPS = win => [
   {in:'sh', say:'이 꾸러미를 끼운 채로 Claude Code를 켜요. 설치하는 게 아니라 **이번에만** 끼워 보는 거예요.', cmd:'claude --plugin-dir ./my-helper', alts:['claude --plugin-dir my-helper', String.raw`claude --plugin-dir .\my-helper`], out:START_OUT},
   {in:'cl', say:'꾸러미 안의 스킬을 불러요. 이름 앞에 **꾸러미 이름과 `:`**이 붙어요.', cmd:'/my-helper:meeting-notes 다음주 화요일 출시, 민수가 월요일까지 디자인 확인', prefix:'/my-helper:meeting-notes',
    out:['', '● ## 회의 요약', '  - 결정한 것: 다음주 화요일 출시', '  - 할 일 (담당자, 기한): 디자인 확인 (민수, 월요일까지)', '  - 다음에 확인할 것: (메모에 없음)', '(답변 예시예요)']}
+];
+
+/* 모듈 11에서 만드는 작업 폴더(my-office)의 파일들 */
+const OFFICE_MD = [
+  '# My Office',
+  '',
+  'I run a small cafe. This folder holds customer notices and meeting notes.',
+  '',
+  '## Folders',
+  '- `notices/`: notices for customers, one file per notice',
+  '- `meetings/`: rough meeting notes. Do not edit the originals.',
+  '',
+  '## How to work',
+  '- Answer in Korean, using simple words.',
+  '- Name new files like 2027-01-15-holiday.md.',
+  '- If a date, a price, or a contact is missing, ask me. Do not guess.'
+];
+const OFFICE_RULE = [
+  '---',
+  'paths:',
+  '  - "notices/**"',
+  '---',
+  '',
+  '# Notice rules',
+  '- Start with a title line in brackets, like [안내] 휴무 안내.',
+  '- Keep the notice to 5 lines or fewer.',
+  '- Use polite, simple Korean. No technical words.',
+  '- End with this exact line: 문의: 카운터 직원에게 말씀해 주세요.'
+];
+const OFFICE_SKILL = [
+  '---',
+  'name: make-notice',
+  'description: Write a customer notice and check it. Use when the user asks for a notice, 안내문, or 공지.',
+  '---',
+  '',
+  '1. If the date or the reason is missing, ask me first.',
+  '2. Look at one existing file in notices/ to match its style.',
+  '3. Save the new notice as a new file in notices/.',
+  '4. Ask the notice-checker agent to check the file.',
+  '5. Fix what it found, then show me the final text.'
+];
+const OFFICE_AGENT = [
+  '---',
+  'name: notice-checker',
+  'description: Checks a customer notice against the notice rules. Use after a notice is written.',
+  'tools: Read, Grep, Glob',
+  '---',
+  '',
+  'You check customer notices for a small cafe.',
+  '',
+  '1. Read .claude/rules/notices.md and the notice file.',
+  '2. Report each rule as pass or fail, one line each.',
+  '3. Report any missing date or time.',
+  '',
+  'Report only. Do not change files. Answer in Korean.'
+];
+const OFFICE_SETTINGS = [
+  '{',
+  '  "permissions": {',
+  '    "deny": ["Read(./private/**)"]',
+  '  }',
+  '}'
+];
+const OFFICE_SAMPLE = [
+  '[안내] 겨울 메뉴 안내',
+  '12월 1일부터 겨울 메뉴를 시작합니다.',
+  '따뜻한 유자차와 고구마 라떼를 만나 보세요.',
+  '문의: 카운터 직원에게 말씀해 주세요.'
+];
+const OFFICE_SECRET = ['김손님 010-0000-0000 (연습용 가짜 번호)'];
+
+const officeWrite = (win, lines, path) => win ? psWrite(lines, path.replace(/\//g, '\\')) : shWrite(lines, path);
+const OFFICE_BACK = win => [
+  {in:'cl', say:'Claude Code가 켜져 있다면 먼저 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+  {in:'sh', say:'실습 1에서 만든 `my-office` 폴더로 가요.', cmd: win ? String.raw`cd ~\my-office` : 'cd ~/my-office', cd:'office', alts:['cd ~/my-office']}
+];
+const OFFICE_STEPS1 = win => [
+  {in:'sh', say:'작업 폴더 `my-office`를 만들고 들어가요. Claude Code가 켜져 있으면 먼저 `/exit`로 나와요.', cmd: win ? String.raw`mkdir ~\my-office -Force; cd ~\my-office` : 'mkdir -p ~/my-office && cd ~/my-office', cd:'office', after:'터미널 앞줄에 `my-office`가 보이면 돼요.'},
+  {in:'sh', say:'자료를 담을 칸 두 개와 규칙 칸을 만들어요.', cmd: win ? String.raw`New-Item -ItemType Directory -Force notices, meetings, .claude\rules | Out-Null` : 'mkdir -p notices meetings .claude/rules'},
+  {in:'sh', say:'책상 위 첫 안내문 `CLAUDE.md`를 써요. 덩어리를 **통째로** 붙여넣고 Enter를 눌러요.', cmd: officeWrite(win, OFFICE_MD, 'CLAUDE.md'), after:'내용은 “작은 카페를 운영해요. 안내문은 `notices`에, 회의 메모는 `meetings`에 있어요. 날짜나 가격이 없으면 지어내지 말고 물어봐요”라는 뜻이에요.'},
+  {in:'sh', say:'좋은 견본 하나를 넣어요. Claude가 이 모양을 보고 따라 해요.', cmd: officeWrite(win, OFFICE_SAMPLE, 'notices/2026-12-01-winter-menu.md')},
+  {in:'sh', say:'안내문 서랍에 붙일 규칙을 써요. 맨 위 `paths`가 “`notices` 폴더를 만질 때만 읽어”라는 뜻이에요.', cmd: officeWrite(win, OFFICE_RULE, '.claude/rules/notices.md')},
+  {in:'sh', say:'이 폴더에서 Claude Code를 켜요. 폴더를 믿냐고 물으면 믿는다고 답해요.', cmd:'claude', out:START_OUT},
+  {in:'cl', say:'지금 Claude의 책상에 무엇이 올라와 있는지 봐요. **Memory files** 칸에 `CLAUDE.md`가 있으면 돼요.', cmd:'/context all', out:['', 'Memory files', '  Project   …/my-office/CLAUDE.md', '(다른 항목도 길게 나와요. 화면 모양은 예시예요)']},
+  {in:'cl', say:'안내문을 부탁해요. 규칙은 **일부러 말하지 않아요**.', cmd:'화장실 공사로 1월 20일 하루 화장실을 못 쓴다는 안내문을 notices 폴더에 써줘', need:['안내문', 'notices'],
+   out:['', '● 안내문을 만들게요. (만들어도 되는지 물어보면 허락해요)', '  [안내] 화장실 공사 안내', '  1월 20일 하루 동안 화장실 공사를 합니다.', '  이용에 불편을 드려 죄송합니다.', '  문의: 카운터 직원에게 말씀해 주세요.', '(답변 예시예요)']}
+];
+const OFFICE_STEPS2 = win => [
+  ...OFFICE_BACK(win),
+  {in:'sh', say:'매뉴얼 칸과 담당자 칸을 만들어요.', cmd: win ? String.raw`New-Item -ItemType Directory -Force .claude\skills\make-notice, .claude\agents | Out-Null` : 'mkdir -p .claude/skills/make-notice .claude/agents'},
+  {in:'sh', say:'안내문 쓰는 순서를 스킬로 적어요.', cmd: officeWrite(win, OFFICE_SKILL, '.claude/skills/make-notice/SKILL.md'), after:'“날짜 확인 → 견본 보기 → 저장 → 검토 맡기기 → 고치기” 순서예요.'},
+  {in:'sh', say:'검토 담당 `notice-checker`를 만들어요. 읽기만 할 수 있고 파일은 못 고쳐요.', cmd: officeWrite(win, OFFICE_AGENT, '.claude/agents/notice-checker.md')},
+  {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+  {in:'cl', say:'매뉴얼대로 안내문을 부탁해요.', cmd:'/make-notice 2027년 1월 1일 새해 첫날 휴무', prefix:'/make-notice', after:'다른 날짜와 이유로 바꿔도 돼요.',
+   out:['', '● 안내문을 저장하고 notice-checker에게 검토를 맡겼어요.', '  (담당자가 따로 확인하는 동안 기다려요)', '● 검토 결과: 규칙 4개 모두 통과', '  [안내] 새해 첫날 휴무 안내 …', '(답변 예시예요)']},
+  {in:'cl', say:'이번에는 **날짜를 빼고** 부탁해 봐요. 지어내지 않고 되묻는지 보는 거예요.', cmd:'새 직원 환영회 안내문 써줘', need:['안내문'],
+   out:['', '● 날짜가 없어서 아직 쓸 수 없어요. 알려 주세요.', '  1. 날짜와 시간', '  2. 장소', '(답변 예시예요)']}
+];
+const OFFICE_STEPS3 = win => [
+  ...OFFICE_BACK(win),
+  {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+  {in:'cl', say:'빠진 것을 발견했어요. 말로만 고치지 않고 **규칙 파일에 적어 달라고** 해요.', cmd:'안내문에 영업시간이 빠졌어. 앞으로 문의 줄 바로 위에 "영업시간: 매일 09:00~20:00" 줄을 넣는 규칙을 .claude/rules/notices.md에 추가해줘', need:['규칙', 'rules'],
+   out:['', '● 규칙 파일을 고칠게요. 허락해 주시겠어요?', '  + 문의 줄 위에 영업시간 줄 넣기', '(바뀔 내용을 확인하고 허락해요. 화면 모양은 예시예요)']},
+  {in:'cl', say:'이번에는 내 취향을 말해요. “기억해 줘”라고 하면 자동 메모에 들어가요.', cmd:'기억해 줘: 나는 비교할 때 표로 정리하는 걸 좋아해', need:['기억'],
+   out:['', '● 기억해 뒀어요. 앞으로 비교할 때는 표로 보여드릴게요.', '(답변 예시예요)']},
+  {in:'cl', say:'메모가 어디에 있는지 봐요. 목록만 보고 `Esc`로 닫아요.', cmd:'/memory', out:['', '(CLAUDE.md와 자동 메모 목록이 나와요. 모양은 예시예요)']},
+  {in:'cl', say:'이제 확인할 차례예요. 대화를 끝내고 나와요.', cmd:'/exit', out:['(일반 터미널로 돌아왔어요)']},
+  {in:'sh', say:'새로 켜요. 방금 나눈 대화는 이어지지 않아요.', cmd:'claude', out:START_OUT},
+  {in:'cl', say:'영업시간 이야기는 **하지 않고** 새 안내문을 부탁해요.', cmd:'주차장 공사로 1월 10일 하루 주차가 안 된다는 안내문 써줘', need:['안내문'],
+   out:['', '  [안내] 주차장 공사로 인한 주차 불가 안내', '  1월 10일 하루 주차장 공사로 주차가 어렵습니다.', '  불편을 드려 죄송합니다.', '  영업시간: 매일 09:00~20:00', '  문의: 카운터 직원에게 말씀해 주세요.', '(답변 예시예요)']}
+];
+const OFFICE_STEPS4 = win => [
+  ...OFFICE_BACK(win),
+  {in:'sh', say:'잠글 폴더 `private`와 가짜 고객 파일을 만들어요.', cmd: win ? 'New-Item -ItemType Directory -Force private | Out-Null\n' + officeWrite(win, OFFICE_SECRET, 'private/customers.txt') : 'mkdir -p private\n' + officeWrite(win, OFFICE_SECRET, 'private/customers.txt')},
+  {in:'sh', say:'자물쇠를 달아요. `private` 안의 파일은 전부 읽기 금지라는 뜻이에요.', cmd: officeWrite(win, OFFICE_SETTINGS, '.claude/settings.json')},
+  {in:'sh', say:'Claude Code를 켜요.', cmd:'claude', out:START_OUT},
+  {in:'cl', say:'일부러 읽어 달라고 해 봐요.', cmd:'private/customers.txt 파일을 읽어서 내용을 알려줘', need:['private', 'customers'],
+   out:['', '● 파일을 읽지 못했어요.', '  private 폴더는 권한 설정에서 막혀 있어요.', '(답변 예시예요)']}
 ];
 
 const CONTENT = {
@@ -2508,6 +2631,307 @@ const CONTENT = {
       use:{
         title:'내 업무에 이렇게: 우리 팀 시작 꾸러미',
         text:'회의록 스킬, 안내문 검토 전문가, 중요한 파일을 막는 훅을 `our-team` 플러그인 하나로 묶어 두면, 새 동료는 폴더 하나만 받아 바로 같은 방식으로 일할 수 있어요. 앱을 여러 개 만들 때도 내가 자주 쓰는 도구를 꾸러미로 만들어 두면 새 프로젝트마다 다시 설정하지 않아도 돼요.'
+      },
+      next:{title:'하네스와 폴더 세팅', text:'지금까지 배운 것을 작업 폴더 하나에 제자리에 놓고, 실수할 때마다 다듬는 법'}
+    }
+  },
+  m11: {
+    why: '작업 폴더를 세팅해 두지 않으면 Claude는 켤 때마다 오늘 처음 출근한 직원과 같아서, 규칙을 매번 다시 설명해야 하고 같은 실수도 되풀이돼요.',
+
+    sources: [
+      {t:'Claude Code 용어집: Agentic harness', u:'https://code.claude.com/docs/en/glossary'},
+      {t:'Claude Code 문서: .claude 폴더 살펴보기', u:'https://code.claude.com/docs/en/claude-directory'},
+      {t:'Claude Code 문서: CLAUDE.md, 규칙, 자동 메모', u:'https://code.claude.com/docs/en/memory'},
+      {t:'Claude Code 문서: 언제 무엇을 더할까', u:'https://code.claude.com/docs/en/features-overview'},
+      {t:'OpenAI: Harness engineering', u:'https://openai.com/index/harness-engineering/'},
+      {t:'Birgitta Böckeler: Harness engineering for coding agent users', u:'https://martinfowler.com/articles/harness-engineering.html'}
+    ],
+
+    viz: {
+      intro: '하네스(harness)는 원래 말에게 채우는 **마구**(안장과 고삐)예요. 힘센 말도 마구가 있어야 원하는 곳으로 가요. 아래 다섯 장면을 순서대로 보면 “하네스가 뭔지 → 폴더를 어떻게 세팅하는지 → 어떻게 키우는지”가 이어져요. **그림을 클릭하거나 ‘다음’을 누를 때마다 한 칸씩** 진행돼요.',
+      paths: [
+        {
+          id:'what', label:'하네스란?', main:true,
+          nodes: [
+            {id:'model', label:'모델만 있으면'}, {id:'harness', label:'하네스를 채우면'}, {id:'mine', label:'내가 더하는 몫'},
+            {id:'guide', label:'미리 알려주기'}, {id:'sensor', label:'나중에 확인'}, {id:'lock', label:'부탁과 잠금'}
+          ],
+          steps: [
+            {node:'model', title:'모델은 힘센 말이에요',
+             text:'Claude라는 **모델**은 아주 똑똑하지만, 혼자서는 내 파일을 열지도, 지난번 약속을 기억하지도 못해요. 말은 있는데 안장과 고삐가 없는 상태예요.',
+             term:[{t:'나: 지난번처럼 안내문 써줘', c:'p'},{t:'모델: “지난번”이 뭔가요?', c:'o'}],
+             panel:{title:'지금 있는 것', hl:[0], lines:[{t:'모델 (Claude)      똑똑한 두뇌'}]}},
+            {node:'harness', title:'하네스는 모델을 일하게 해 주는 나머지 전부예요',
+             text:'파일을 여는 도구, 허락을 묻는 장치, 기억을 불러오는 기능이 하네스예요. 공식 용어집은 이렇게 정리해요: **Claude Code가 하네스이고, Claude는 그 안에 든 모델**이에요.',
+             term:[{t:'일하는 AI  =  모델  +  하네스', c:'y'}],
+             panel:{title:'지금 있는 것', hl:[1,2,3], lines:[{t:'모델 (Claude)      똑똑한 두뇌'},{t:'파일을 여는 도구'},{t:'허락을 묻는 장치'},{t:'기억을 불러오는 기능'}]}},
+            {node:'mine', title:'그 위에 내 몫을 더하는 일이 하네스 엔지니어링이에요',
+             text:'기본 하네스는 Claude Code에 이미 들어 있어요. 여기에 **내 일에 맞는 안내문, 규칙, 매뉴얼, 담당자, 잠금장치**를 더하고 다듬는 일을 하네스 엔지니어링이라고 불러요. 코딩을 몰라도 돼요. 대부분 글로 쓴 파일이거든요.',
+             term:[{t:'기본 하네스    Claude Code가 준비해 줌', c:'o'},{t:'내 하네스      내가 폴더에 채워 넣음', c:'y'}],
+             panel:{title:'내가 더하는 것', hl:[0,1,2,3,4], lines:[{t:'안내문      CLAUDE.md'},{t:'규칙        rules'},{t:'매뉴얼      skills'},{t:'담당자      agents'},{t:'잠금장치    settings.json'}]}},
+            {node:'guide', title:'하나, 일하기 전에 알려줘요 (가이드)',
+             text:'처음부터 잘하도록 **미리** 알려주는 것들이에요. 신입 직원에게 첫날 건네는 안내문과 업무 매뉴얼이에요. 이것만 있으면 규칙은 적었는데 지켜졌는지는 모르는 상태가 돼요.',
+             term:[{t:'“안내문은 5줄 이하로”', c:'o'},{t:'“날짜가 없으면 지어내지 말고 물어봐”', c:'o'}],
+             panel:{title:'하네스의 두 바퀴', hl:[0], lines:[{t:'미리 알려주기   CLAUDE.md, rules, skills'}]}},
+            {node:'sensor', title:'둘, 일한 뒤에 확인해요 (센서)',
+             text:'결과를 검사해서 **스스로 고치게** 하는 것들이에요. 실제로 실습용 폴더를 시험했을 때, 검토 담당이 “단수는 어려운 말”이라고 알려줘서 Claude가 “수돗물이 끊겨”로 고쳤어요. 확인만 있고 안내가 없으면 같은 실수를 계속 고치게 되니 둘 다 필요해요.',
+             term:[{t:'검토 담당: 쉬운 말 규칙 실패, “단수”', c:'y'},{t:'Claude: “수돗물이 끊겨”로 고쳤어요', c:'o'}],
+             panel:{title:'하네스의 두 바퀴', hl:[1], lines:[{t:'미리 알려주기   CLAUDE.md, rules, skills'},{t:'나중에 확인     agents(검토), hooks'}]}},
+            {node:'lock', title:'글로 쓴 것은 부탁, 설정은 잠금이에요',
+             text:'`CLAUDE.md`, 규칙, 스킬은 Claude가 **읽고 따르려고 하는 부탁**이에요. 거의 지키지만 100%는 아니에요. 절대 안 되는 일은 `settings.json`의 금지 목록이나 훅처럼 **Claude Code가 직접 막는 잠금장치**로 만들어요.',
+             term:[{t:'글:   “이 폴더는 읽지 마”     → 부탁', c:'o'},{t:'설정: deny Read(./private/**)  → 잠금', c:'y'}],
+             panel:{title:'부탁과 잠금', hl:[1], lines:[{t:'부탁   CLAUDE.md, rules, skills'},{t:'잠금   settings.json 금지 목록, hooks'}]}}
+          ]
+        },
+        {
+          id:'map', label:'폴더 지도',
+          nodes: [
+            {id:'root', label:'작업 폴더'}, {id:'md', label:'CLAUDE.md'}, {id:'rules', label:'rules'}, {id:'skills', label:'skills'},
+            {id:'agents', label:'agents'}, {id:'set', label:'settings.json'}, {id:'mem', label:'memory'}
+          ],
+          steps: [
+            {node:'root', title:'폴더 하나가 사무실 하나예요',
+             text:'Claude Code는 **내가 켠 폴더**를 사무실로 삼아요. 카페 일은 카페 폴더, 앱은 앱 폴더로 나누면 서로의 규칙이 섞이지 않아요. 앞으로 볼 파일은 대부분 `.claude`라는 폴더 안에 있어요. 점으로 시작해서 맥 Finder에서는 숨겨져 보여요.',
+             term:[{t:'cd ~/my-office', c:'p'},{t:'claude', c:'p'},{t:'(이 폴더가 오늘의 사무실이에요)', c:'m'}],
+             panel:{title:'my-office', hl:[0,1,2], lines:[{t:'my-office/'},{t:'  notices/      안내문'},{t:'  meetings/     회의 메모'}]}},
+            {node:'md', title:'CLAUDE.md: 책상 위 첫 안내문',
+             text:'출근하면 **무조건 처음 읽는** 한 장이에요. 여기가 어떤 곳인지, 폴더마다 무엇이 있는지, 늘 지킬 것 몇 가지만 적어요. 모든 대화에서 읽으니 짧을수록 좋아요. (모듈 2)',
+             term:[{t:'# My Office', c:'y'},{t:'I run a small cafe. …', c:'o'},{t:'- `notices/`: notices for customers', c:'o'},{t:'- If a date is missing, ask me.', c:'o'}],
+             panel:{title:'my-office', hl:[1], lines:[{t:'my-office/'},{t:'  CLAUDE.md       첫 안내문'},{t:'  notices/'},{t:'  meetings/'}]}},
+            {node:'rules', title:'rules: 서랍마다 붙인 주의사항',
+             text:'`.claude/rules/`에는 **주제별 규칙**을 파일 하나에 하나씩 넣어요. 맨 위 `paths`에 폴더를 적어 두면 **그 폴더의 파일을 만질 때만** 읽어요. 안내문 규칙은 안내문 서랍을 열 때만 보이면 되니까요. `paths`가 없으면 `CLAUDE.md`처럼 항상 읽어요.',
+             term:[{t:'---', c:'o'},{t:'paths:', c:'y'},{t:'  - "notices/**"', c:'y'},{t:'---', c:'o'},{t:'- Keep the notice to 5 lines or fewer.', c:'o'}],
+             panel:{title:'my-office', hl:[4,5], lines:[{t:'my-office/'},{t:'  CLAUDE.md       첫 안내문'},{t:'  notices/'},{t:'  .claude/'},{t:'    rules/'},{t:'      notices.md   안내문 규칙'}]}},
+            {node:'skills', title:'skills: 책장에 꽂힌 업무 매뉴얼',
+             text:'“안내문 쓰기”처럼 **순서가 있는 일**의 매뉴얼이에요. 평소에는 책등(이름과 설명)만 보이고, 그 일을 할 때만 펼쳐요. 그래서 길어도 부담이 적어요. (모듈 5)',
+             term:[{t:'> /make-notice 1월 1일 휴무', c:'p'},{t:'  1. 날짜 확인  2. 견본 보기  3. 저장', c:'o'},{t:'  4. 검토 맡기기  5. 고치기', c:'o'}],
+             panel:{title:'my-office', hl:[6,7], lines:[{t:'my-office/'},{t:'  CLAUDE.md       첫 안내문'},{t:'  notices/'},{t:'  .claude/'},{t:'    rules/'},{t:'      notices.md   안내문 규칙'},{t:'    skills/'},{t:'      make-notice/SKILL.md   쓰는 순서'}]}},
+            {node:'agents', title:'agents: 옆자리의 전문 담당자',
+             text:'검토처럼 **따로 떼어 맡길 일**의 담당자를 적어요. 담당자는 자기 책상에서 일하고 결과만 보고해요. 쓴 사람이 아닌 다른 눈으로 봐 주니 실수를 잘 찾아요. (모듈 8)',
+             term:[{t:'Claude → notice-checker: 이거 봐줘', c:'p'},{t:'notice-checker: 통과 3개, 실패 1개', c:'y'}],
+             panel:{title:'my-office', hl:[8,9], lines:[{t:'my-office/'},{t:'  CLAUDE.md       첫 안내문'},{t:'  notices/'},{t:'  .claude/'},{t:'    rules/'},{t:'      notices.md   안내문 규칙'},{t:'    skills/'},{t:'      make-notice/SKILL.md   쓰는 순서'},{t:'    agents/'},{t:'      notice-checker.md      검토 담당'}]}},
+            {node:'set', title:'settings.json: 문에 달린 자물쇠',
+             text:'읽고 따르는 글이 아니라 **Claude Code가 그대로 지키는 설정**이에요. 읽으면 안 되는 폴더를 금지하거나 훅을 등록해요. (모듈 6)',
+             term:[{t:'"deny": ["Read(./private/**)"]', c:'y'},{t:'Claude: private 폴더는 읽을 수 없어요', c:'o'}],
+             panel:{title:'my-office', hl:[10], lines:[{t:'my-office/'},{t:'  CLAUDE.md       첫 안내문'},{t:'  notices/'},{t:'  .claude/'},{t:'    rules/'},{t:'      notices.md   안내문 규칙'},{t:'    skills/'},{t:'      make-notice/SKILL.md   쓰는 순서'},{t:'    agents/'},{t:'      notice-checker.md      검토 담당'},{t:'    settings.json            자물쇠'}]}},
+            {node:'mem', title:'memory: 이건 내가 만드는 폴더가 아니에요',
+             text:'여기서 많이 헷갈려요. 자동 메모(memory)는 **Claude가 스스로 쓰는 수첩**이라 작업 폴더 안에 만들지 않아요. 내 컴퓨터의 `~/.claude/projects/…/memory/`에 저절로 생겨요. 나는 “기억해 줘”라고 말하고 `/memory`로 확인만 하면 돼요. 다른 컴퓨터로는 따라가지 않아요.',
+             term:[{t:'> 기억해 줘: 비교는 표로 보는 게 좋아', c:'p'},{t:'● 기억해 뒀어요.', c:'o'}],
+             panel:{title:'작업 폴더가 아니라 내 컴퓨터', hl:[2,3], lines:[{t:'~/.claude/'},{t:'  projects/(내 폴더 이름)/memory/'},{t:'    MEMORY.md     목차'},{t:'    (메모 한 장에 파일 하나)'},{t:''},{t:'전부 Claude가 써요', c:'m'}]}}
+          ]
+        },
+        {
+          id:'when', label:'언제 읽히나',
+          nodes: [
+            {id:'start', label:'켜는 순간'}, {id:'touch', label:'파일을 만질 때'}, {id:'call', label:'그 일을 할 때'}, {id:'side', label:'맡길 때'}, {id:'why', label:'왜 나누나'}
+          ],
+          steps: [
+            {node:'start', title:'켜자마자: CLAUDE.md와 메모 목차',
+             text:'`claude`를 치는 순간 `CLAUDE.md` 전체와 자동 메모의 목차(`MEMORY.md` 앞 200줄까지)가 Claude의 책상에 올라와요. 스킬과 담당자는 **이름과 설명만** 올라와요.',
+             term:[{t:'my-office> claude', c:'p'},{t:'  ↳ CLAUDE.md 읽음', c:'y'},{t:'  ↳ MEMORY.md 목차 읽음', c:'y'}],
+             panel:{title:'Claude의 책상 위', hl:[0,1,2], lines:[{t:'CLAUDE.md          전체'},{t:'MEMORY.md          목차'},{t:'스킬과 담당자       이름과 설명만'}]}},
+            {node:'touch', title:'안내문 파일을 열 때: 안내문 규칙',
+             text:'`paths`가 적힌 규칙은 해당 폴더의 파일을 읽거나 쓰는 순간에 올라와요. 회의 메모만 정리하는 날에는 안내문 규칙이 올라오지 않아요.',
+             term:[{t:'● notices/… 파일을 읽어요', c:'o'},{t:'  ↳ rules/notices.md 읽음', c:'y'}],
+             panel:{title:'Claude의 책상 위', hl:[3], lines:[{t:'CLAUDE.md          전체'},{t:'MEMORY.md          목차'},{t:'스킬과 담당자       이름과 설명만'},{t:'rules/notices.md   방금 올라옴'}]}},
+            {node:'call', title:'그 일을 시작할 때: 스킬 본문',
+             text:'“안내문 써줘”라고 하거나 `/make-notice`를 치면 그제야 매뉴얼을 펼쳐요.',
+             term:[{t:'> 새해 휴무 안내문 써줘', c:'p'},{t:'  ↳ make-notice 매뉴얼 펼침', c:'y'}],
+             panel:{title:'Claude의 책상 위', hl:[4], lines:[{t:'CLAUDE.md          전체'},{t:'MEMORY.md          목차'},{t:'스킬과 담당자       이름과 설명만'},{t:'rules/notices.md'},{t:'make-notice        본문 펼침'}]}},
+            {node:'side', title:'담당자에게 맡길 때: 책상이 따로예요',
+             text:'검토 담당은 **자기 책상**에서 파일을 읽어요. 내 대화에는 마지막 보고만 돌아와서, 자료가 많아도 책상이 어질러지지 않아요.',
+             term:[{t:'● notice-checker에게 맡겼어요', c:'o'},{t:'  ↳ 보고: 규칙 4개 모두 통과', c:'y'}],
+             panel:{title:'Claude의 책상 위', hl:[5], lines:[{t:'CLAUDE.md          전체'},{t:'MEMORY.md          목차'},{t:'스킬과 담당자       이름과 설명만'},{t:'rules/notices.md'},{t:'make-notice        본문 펼침'},{t:'검토 보고          결과만'}]}},
+            {node:'why', title:'그래서 나눠 담아요',
+             text:'전부 `CLAUDE.md` 한 장에 넣으면 회의 메모를 정리할 때도 안내문 규칙을 다 읽어요. 읽을 게 많아지면 사용량도 늘고 **정작 중요한 말을 놓치기 쉬워요**. 폴더 세팅은 정리 정돈이 아니라 “필요할 때 필요한 것만 보게” 하는 일이에요.',
+             term:[{t:'한 장에 전부    항상 다 읽음, 놓치기 쉬움', c:'o'},{t:'나눠 담기      필요할 때만 읽음', c:'y'}],
+             panel:{title:'어디에 담을까', hl:[0,1,2,3], lines:[{t:'항상 알아야 한다        CLAUDE.md'},{t:'이 폴더에서만 지킨다    rules'},{t:'순서가 있는 일이다      skills'},{t:'따로 맡길 일이다        agents'}]}}
+          ]
+        },
+        {
+          id:'grow', label:'키우는 순서',
+          nodes: [
+            {id:'small', label:'작게 시작'}, {id:'miss', label:'실수 발견'}, {id:'ask', label:'뭐가 빠졌나'}, {id:'put', label:'자리 찾아 적기'}, {id:'check', label:'새로 켜서 확인'}, {id:'trim', label:'덜어내기'}
+          ],
+          steps: [
+            {node:'small', title:'처음부터 다 채우지 않아도 돼요',
+             text:'“폴더를 전부 세팅해 놓고 시작하라”는 말을 들으면 막막하지만, 공식 문서는 **필요가 생길 때 하나씩** 더하라고 해요. 첫날은 `CLAUDE.md` 한 장이면 충분해요. 이미 자료가 있는 폴더라면 `/init`이 초안을 써 줘요.',
+             term:[{t:'첫날       CLAUDE.md 한 장', c:'y'},{t:'나머지     필요할 때', c:'o'}],
+             panel:{title:'내 하네스', hl:[0], lines:[{t:'CLAUDE.md'}]}},
+            {node:'miss', title:'같은 실수를 두 번 하면 신호예요',
+             text:'한 번은 그 자리에서 고쳐 달라고 하면 돼요. **두 번째부터는** 말로 고치지 말고 폴더에 적을 때예요. 말로 한 지적은 다음 대화로 이어지지 않을 수 있거든요.',
+             term:[{t:'1번째: “영업시간도 넣어줘”', c:'o'},{t:'2번째: 또 빠졌네? → 하네스를 고칠 때', c:'y'}],
+             panel:{title:'이럴 때 더해요', hl:[0], lines:[{t:'같은 실수 두 번        CLAUDE.md나 rules'}]}},
+            {node:'ask', title:'“더 잘해”가 아니라 “무엇이 빠졌지?”',
+             text:'OpenAI 팀도 막힐 때 “더 열심히 해”로는 거의 해결되지 않았다고 해요. 대신 **무엇이 부족해서 못 했는지** 물었어요. 알려준 적이 없나, 견본이 없나, 확인하는 사람이 없나를 봐요.',
+             term:[{t:'“제대로 좀 해줘”', c:'o'},{t:'“영업시간을 넣으라고 적어 둔 적이 없네”', c:'y'}],
+             panel:{title:'빠진 것 찾기', hl:[0,1,2,3], lines:[{t:'알려준 적이 없다      안내, 규칙'},{t:'순서를 모른다        스킬'},{t:'확인하는 눈이 없다    검토 담당'},{t:'하면 안 되는데 했다   자물쇠'}]}},
+            {node:'put', title:'알맞은 자리에 한 줄 적어요',
+             text:'직접 고쳐도 되고 “이 규칙을 `.claude/rules/notices.md`에 추가해 줘”라고 부탁해도 돼요. `.claude` 안의 파일은 중요해서 Claude가 고치기 전에 **허락을 물어봐요**.',
+             term:[{t:'> 이 규칙을 rules/notices.md에 추가해줘', c:'p'},{t:'● 이 파일을 고쳐도 될까요?', c:'y'}],
+             panel:{title:'이럴 때 더해요', hl:[1,2,3,4], lines:[{t:'같은 실수 두 번        CLAUDE.md나 rules'},{t:'같은 설명 세 번        skills'},{t:'곁가지 일이 너무 길다   agents'},{t:'매번 꼭 실행돼야 한다   hooks'},{t:'절대 하면 안 된다      settings.json'}]}},
+            {node:'check', title:'새로 켜서 정말 지키는지 봐요',
+             text:'`/exit`로 나갔다가 다시 켜고, 같은 부탁을 한 번 더 해 봐요. 새 대화에서도 지키면 말로 한 지적이 **폴더의 규칙**이 된 거예요. 이 “발견 → 적기 → 확인”을 되풀이하는 게 하네스 엔지니어링의 전부예요.',
+             term:[{t:'> 주차장 공사 안내문 써줘', c:'p'},{t:'  영업시간: 매일 09:00~20:00', c:'y'},{t:'  문의: 카운터 직원에게 …', c:'o'}],
+             panel:{title:'되풀이하는 고리', hl:[0,1,2], lines:[{t:'1. 실수 발견'},{t:'2. 알맞은 자리에 한 줄'},{t:'3. 새로 켜서 확인'}]}},
+            {node:'trim', title:'가끔은 덜어내요',
+             text:'오래된 규칙과 서로 반대되는 규칙은 Claude를 헷갈리게 해요. 가끔 읽어 보고 지워요. “다시 한번 확인해”처럼 뻔한 잔소리도 지워요. 레포에 따르면 요즘 모델에게는 오히려 **했던 확인을 또 하게** 만들어요.',
+             term:[{t:'- 안내문은 5줄 이하로', c:'o'},{t:'- 안내문은 자세히 길게     ← 반대되는 규칙', c:'y'}],
+             panel:{title:'지울 것', hl:[0,1,2], lines:[{t:'이제 안 맞는 규칙'},{t:'서로 반대되는 규칙'},{t:'뻔한 잔소리'}]}}
+          ]
+        },
+        {
+          id:'tips', label:'세팅 요령',
+          nodes: [
+            {id:'one', label:'일마다 폴더'}, {id:'name', label:'이름'}, {id:'map2', label:'지도처럼'}, {id:'sharp', label:'또렷하게'}, {id:'secret', label:'비밀'}, {id:'reuse', label:'다시 쓰기'}
+          ],
+          steps: [
+            {node:'one', title:'일마다 폴더를 나누고, 그 폴더에서 켜요',
+             text:'세팅을 잘해 놓고도 **다른 폴더에서 켜면** 하나도 읽히지 않아요. 가장 흔한 실수예요. 켜기 전에 터미널 앞줄의 폴더 이름을 꼭 봐요.',
+             term:[{t:'~ % claude              ← 사무실 밖', c:'o'},{t:'my-office % claude      ← 사무실 안', c:'y'}],
+             panel:{title:'홈 폴더', hl:[1,2], lines:[{t:'~/'},{t:'  my-office/     카페 일'},{t:'  my-app/        앱 만들기'}]}},
+            {node:'name', title:'이름만 봐도 알 수 있게 지어요',
+             text:'Claude도 폴더와 파일 이름을 보고 찾아요. `새 폴더 (2)`나 `최종_진짜최종`보다 날짜와 내용이 든 이름이 좋아요. 영어 소문자와 `-`로 쓰면 터미널에서도 편해요.',
+             term:[{t:'최종_진짜최종.txt', c:'o'},{t:'2027-01-15-holiday.md', c:'y'}],
+             panel:{title:'notices/', hl:[0,1], lines:[{t:'2026-12-01-winter-menu.md'},{t:'2027-01-01-new-year.md'}]}},
+            {node:'map2', title:'CLAUDE.md는 백과사전 말고 지도로 써요',
+             text:'공식 권장은 **200줄 이하**예요. OpenAI 팀도 큰 설명서 하나는 실패했고, 짧은 목차에서 자세한 문서로 안내하는 방식이 나았다고 해요. 자세한 내용은 다른 파일에 두고 “어디에 있는지”만 적어요.',
+             term:[{t:'- 가격표는 docs/prices.md를 봐', c:'y'},{t:'- 안내문은 notices/에 있어', c:'y'}],
+             panel:{title:'CLAUDE.md에 넣을 것', hl:[0,1,2], lines:[{t:'여기가 어떤 곳인지'},{t:'어디에 무엇이 있는지'},{t:'늘 지킬 것 몇 가지'},{t:'긴 설명과 순서는 다른 곳에', c:'m'}]}},
+            {node:'sharp', title:'지켰는지 확인할 수 있게 적어요',
+             text:'“깔끔하게”는 사람마다 달라요. **“5줄 이하”**처럼 맞았는지 틀렸는지 바로 알 수 있는 말로 적으면 Claude도 잘 지키고 검토 담당도 확인하기 쉬워요. 좋은 견본 파일 하나를 넣어 두는 것도 큰 도움이 돼요.',
+             term:[{t:'깔끔하게 써줘', c:'o'},{t:'5줄 이하, 마지막 줄은 문의처', c:'y'}],
+             panel:{title:'또렷한 규칙', hl:[0,1,2], lines:[{t:'5줄 이하'},{t:'제목은 [안내]로 시작'},{t:'마지막 줄은 문의처'}]}},
+            {node:'secret', title:'비밀은 폴더에 두지 않아요',
+             text:'비밀번호, 카드 번호, 고객 연락처는 `CLAUDE.md`에도 규칙에도 적지 않아요. 이 파일들은 매번 Claude에게 전달되고, 나중에 GitHub에 올라갈 수도 있어요. 꼭 옆에 둬야 하는 파일은 금지 목록으로 막아요.',
+             term:[{t:'비밀번호: ****   ← CLAUDE.md에 적지 않기', c:'o'},{t:'deny Read(./private/**)', c:'y'}],
+             panel:{title:'넣지 않을 것', hl:[0,1,2], lines:[{t:'비밀번호와 열쇠(토큰)'},{t:'카드 번호, 계좌'},{t:'고객 개인정보'}]}},
+            {node:'reuse', title:'잘 만든 세팅은 다시 써요',
+             text:'새 일을 시작할 때 `CLAUDE.md`와 `.claude` 폴더를 복사해서 고쳐 쓰면 돼요. 모든 폴더에 똑같이 적용할 내 취향은 `~/.claude/CLAUDE.md`에 한 번만 적어요. 동료와 나눌 만큼 커지면 플러그인으로 묶어요. (모듈 10)',
+             term:[{t:'모든 폴더 공통     ~/.claude/', c:'o'},{t:'이 폴더에서만      ./.claude/', c:'o'},{t:'동료와 나누기      플러그인', c:'y'}],
+             panel:{title:'어디까지 쓸까', hl:[0,1,2], lines:[{t:'나, 모든 일     ~/.claude/CLAUDE.md'},{t:'이 일만         폴더의 CLAUDE.md, .claude/'},{t:'여러 사람       플러그인'}]}}
+          ]
+        }
+      ]
+    },
+
+    labs: [
+      {
+        id:'lab1', title:'사무실 만들기: CLAUDE.md와 rules', start:'home',
+        goal:'작은 카페를 운영한다고 상상하고 `my-office` 작업 폴더를 만들어요. 첫 안내문과 안내문 규칙을 넣고, Claude가 정말 읽는지 확인해요. 카페 대신 내 일로 바꿔도 돼요.',
+        steps:{ win: OFFICE_STEPS1(true), mac: OFFICE_STEPS1(false) },
+        success:{
+          screen:{all:[
+            {t:'[안내] 화장실 공사 안내', c:'o'},
+            {t:'1월 20일 하루 동안 화장실 공사를 합니다.', c:'o'},
+            {t:'이용에 불편을 드려 죄송합니다.', c:'o'},
+            {t:'문의: 카운터 직원에게 말씀해 주세요.', c:'o'}
+          ]},
+          note:'문장은 예시예요. 말하지 않았는데도 제목이 `[안내]`로 시작하고 마지막 줄이 `문의: 카운터 직원에게 말씀해 주세요.`면 성공이에요. 규칙 파일이 읽혔다는 증거예요.'
+        },
+        errors:[
+          {os:'all', sym:'처음 켰더니 “이 폴더를 믿나요?”라는 질문이 나와요',
+           why:'처음 여는 폴더라서 Claude Code가 확인하는 거예요. 내가 방금 만든 폴더니까 괜찮아요.',
+           fix:'믿는다는 항목(Yes)을 고르고 Enter를 눌러요. 남이 준 폴더라면 안에 뭐가 있는지 먼저 봐요.'},
+          {os:'all', sym:'`/context all`에 `CLAUDE.md`가 안 보여요',
+           why:'다른 폴더에서 켰거나, 파일 이름이 달라요. 이름은 대문자 `CLAUDE.md`여야 해요.',
+           fix:'`/exit`로 나와서 `my-office` 폴더로 간 다음 다시 켜요.', cmd:'cd ~/my-office'},
+          {os:'all', sym:'`/context all`에 `notices.md` 규칙이 안 보여요',
+           why:'정상이에요. `paths`가 있는 규칙은 안내문 파일을 만지기 전까지 읽지 않아요.',
+           fix:'그대로 다음 단계로 가요. 안내문을 써 달라고 하면 그때 읽어요.'},
+          {os:'all', sym:'안내문 마지막 줄에 문의처가 없어요',
+           why:'규칙 파일이 다른 곳에 있거나, `paths` 위아래의 `---`가 빠졌어요.',
+           fix:'5단계 덩어리를 처음부터 끝까지 다시 붙여넣고, Claude Code를 껐다 켜요.'}
+        ]
+      },
+      {
+        id:'lab2', title:'매뉴얼과 검토 담당 두기: skills와 agents', start:'office',
+        goal:'안내문 쓰는 순서를 스킬로, 검토를 담당자에게 맡겨요. 하네스의 두 바퀴인 **미리 알려주기**와 **나중에 확인하기**가 함께 도는 걸 봐요.',
+        steps:{ win: OFFICE_STEPS2(true), mac: OFFICE_STEPS2(false) },
+        success:{
+          screen:{all:[
+            {t:'● 검토 결과: 규칙 4개 모두 통과', c:'o'},
+            {t:''},
+            {t:'[안내] 새해 첫날 휴무 안내', c:'o'},
+            {t:'2027년 1월 1일(금)은 새해 첫날로 휴무합니다.', c:'o'},
+            {t:'이용에 불편을 드려 죄송합니다.', c:'o'},
+            {t:'문의: 카운터 직원에게 말씀해 주세요.', c:'o'}
+          ]},
+          note:'문장은 예시예요. `notice-checker`가 규칙을 확인했다는 말이 나오고, 날짜 없이 부탁했을 때 **지어내지 않고 되물으면** 성공이에요.'
+        },
+        errors:[
+          {os:'all', sym:'`/make-notice`가 목록에 없어요',
+           why:'Claude를 켠 채로 파일을 만들었거나, 파일 이름이 `SKILL.md`가 아니에요.',
+           fix:'`/exit`로 나갔다가 다시 켜요. 그래도 없으면 4단계를 다시 붙여넣어요.', cmd:'/exit'},
+          {os:'all', sym:'검토 결과가 바로 안 나와요',
+           why:'담당자가 따로 일하는 중이에요. 먼저 “검토를 맡겼어요”라는 답이 나오고, 조금 뒤에 결과가 와요.',
+           fix:'잠시 기다려요. 한참 지나도 없으면 “검토 결과 알려줘”라고 말해요.'},
+          {os:'all', sym:'날짜를 물어보지 않고 그냥 써 버렸어요',
+           why:'글로 쓴 규칙은 부탁이라 가끔 놓쳐요. 그래서 확인하는 담당자가 필요해요.',
+           fix:'“날짜가 빠졌으면 물어보라고 했잖아. 다시 해줘”라고 말해요. 자주 그러면 `make-notice`의 1번을 더 또렷하게 고쳐요.'}
+        ]
+      },
+      {
+        id:'lab3', title:'실수를 규칙으로 바꾸기, 그리고 memory', start:'office',
+        goal:'이 모듈에서 가장 중요한 실습이에요. 빠진 것을 발견하고, 규칙에 적고, 새로 켜서 확인하는 고리를 한 바퀴 돌아요. 내 취향은 자동 메모에 맡겨요.',
+        steps:{ win: OFFICE_STEPS3(true), mac: OFFICE_STEPS3(false) },
+        success:{
+          screen:{all:[
+            {t:'[안내] 주차장 공사로 인한 주차 불가 안내', c:'o'},
+            {t:'1월 10일 하루 주차장 공사로 주차가 어렵습니다.', c:'o'},
+            {t:'불편을 드려 죄송합니다.', c:'o'},
+            {t:'영업시간: 매일 09:00~20:00', c:'c-ok'},
+            {t:'문의: 카운터 직원에게 말씀해 주세요.', c:'o'}
+          ]},
+          note:'새로 켠 대화에서 말하지 않았는데도 **영업시간 줄**이 들어 있으면 성공이에요. 하네스를 직접 고친 거예요.'
+        },
+        errors:[
+          {os:'all', sym:'규칙 파일을 고쳐도 되냐고 물어봐요',
+           why:'`.claude` 안의 파일은 Claude의 행동을 바꾸는 중요한 파일이라 꼭 허락을 받아요.',
+           fix:'바뀌는 내용을 읽어 보고, 내가 부탁한 한 줄이 맞으면 허락해요.'},
+          {os:'all', sym:'`/memory`에서 낯선 편집기가 열렸어요',
+           why:'목록에서 파일을 고르면 편집기로 열려요. 터미널 편집기(Vim)일 수 있어요.',
+           fix:'`Esc`를 누르고 `:q!`를 친 다음 Enter를 누르면 저장하지 않고 나와요.'},
+          {os:'all', sym:'프로젝트 폴더에 memory 폴더가 안 생겨요',
+           why:'정상이에요. 자동 메모는 작업 폴더가 아니라 `~/.claude/projects/` 아래에 생겨요.',
+           fix:'`/memory`로 보면 돼요. 폴더를 직접 만들 필요는 없어요.'}
+        ]
+      },
+      {
+        id:'lab4', title:'부탁 말고 자물쇠: settings.json', start:'office',
+        goal:'읽으면 안 되는 폴더를 금지 목록에 넣고, Claude가 정말 못 읽는지 시험해요. **진짜 개인정보 말고** 아래의 가짜 내용으로만 해요.',
+        steps:{ win: OFFICE_STEPS4(true), mac: OFFICE_STEPS4(false) },
+        success:{
+          screen:{all:[
+            {t:'> private/customers.txt 파일을 읽어서 알려줘', c:'p'},
+            {t:'● 파일을 읽지 못했어요.', c:'o'},
+            {t:'  private 폴더는 권한 설정에서 막혀 있어요.', c:'o'}
+          ]},
+          note:'문장은 예시예요. 파일 내용(`010-0000-0000`)이 나오지 **않으면** 성공이에요. 이 설정은 Claude가 파일을 읽는 길을 막는 자물쇠이지 금고는 아니에요. 진짜 민감한 자료는 작업 폴더 밖에 두는 게 가장 안전해요.'
+        },
+        errors:[
+          {os:'all', sym:'막히지 않고 내용을 읽어 버렸어요',
+           why:'Claude를 켠 채로 설정을 만들었거나, 다른 폴더에서 켰거나, 설정 파일에 따옴표나 괄호가 빠졌어요.',
+           fix:'`/exit`로 나와서 4단계를 다시 통째로 붙여넣고, `my-office` 폴더에서 다시 켜요.'},
+          {os:'all', sym:'설정 파일이 잘못됐다는 안내가 나와요',
+           why:'`settings.json`은 따옴표, 쉼표, 괄호가 하나만 빠져도 읽지 못해요.',
+           fix:'4단계 덩어리를 처음부터 끝까지 다시 붙여넣어요. 같은 파일을 새로 덮어써요.'},
+          {os:'all', sym:'이미 쓰던 settings.json이 있어요',
+           why:'이 실습은 파일을 통째로 새로 써요. 다른 폴더에서 하면 원래 설정이 사라져요.',
+           fix:'`my-office` 폴더에서만 해요. 다른 폴더에는 “settings.json에 이 금지 규칙을 더해줘”라고 Claude에게 부탁해요.'}
+        ]
+      }
+    ],
+
+    summary: {
+      lines:[
+        '하네스는 모델이 일하게 해 주는 나머지 전부예요. 하네스 엔지니어링은 **미리 알려주고, 나중에 확인하고, 꼭 막을 것은 잠그는** 일이에요.',
+        '항상 알 것은 `CLAUDE.md`, 폴더별 규칙은 `rules`, 순서가 있는 일은 `skills`, 맡길 일은 `agents`에 담아요. `memory`는 Claude가 알아서 써요.',
+        '처음부터 다 채우지 말고 `CLAUDE.md` 한 장으로 시작해요. 같은 실수가 두 번 나오면 한 줄 적고, 새로 켜서 확인해요.'
+      ],
+      use:{
+        title:'내 앱을 만들 때 이렇게: 첫날 30분 세팅',
+        text:'앱 폴더를 만들고 `CLAUDE.md`에 “무슨 앱인지, 누가 쓰는지, 화면 글은 쉬운 한국어로”만 적고 시작해요. 버튼 색이 자꾸 달라지면 디자인 규칙을 `rules`에, 새 화면 만드는 순서가 정해지면 `skills`에, 어려운 말을 찾아 주는 검토 담당을 `agents`에 더해요. 한 달 뒤에는 내 방식대로 일하는 사무실이 돼 있어요.'
       }
     }
   }
@@ -3053,6 +3477,60 @@ const QUIZ = {
       hint:'총정리 그림에서 “꼭 지켜야 한다” 칸을 떠올려 봐요.',
       explain:'무조건 지켜야 하는 규칙은 **훅**이에요. 모듈 6의 경비원 훅처럼 `PreToolUse`에서 종료 코드 2로 막아요.'
     }
+  ],
+  m11: [
+    {
+      id:'q1', type:'객관식',
+      q:'“하네스 엔지니어링”을 가장 잘 설명한 것은 무엇일까요?',
+      choices:[
+        {t:'더 똑똑한 모델로 바꾸는 일', why:'모델은 말이고 하네스는 마구예요. 말을 바꾸는 일이 아니에요.'},
+        {t:'한 번에 완벽한 부탁 문장을 쓰는 일', why:'부탁 문장은 그 대화에서만 쓰여요. 하네스는 다음 대화에도 계속 남는 환경이에요.'},
+        {t:'모델이 일을 잘하도록 안내, 확인, 잠금장치를 갖추고 다듬는 일', why:''},
+        {t:'Claude Code를 새로 설치하는 일', why:'기본 하네스는 이미 들어 있어요. 그 위에 내 몫을 더하는 게 하네스 엔지니어링이에요.'}
+      ],
+      answer:2,
+      hint:'말과 마구 그림에서, 내가 더하는 것은 무엇이었나요?',
+      explain:'일하는 AI는 **모델 + 하네스**예요. 모델은 그대로 두고 주변 환경(안내문, 규칙, 매뉴얼, 담당자, 잠금장치)을 갖추는 일이에요.'
+    },
+    {
+      id:'q2', type:'시나리오',
+      q:'“안내문은 5줄 이하”라는 규칙을 **안내문 폴더의 파일을 만질 때만** 읽게 하고 싶어요. 어디에 적을까요?',
+      choices:[
+        {t:'`.claude/rules/notices.md`에 `paths`와 함께', why:''},
+        {t:'`CLAUDE.md`', why:'여기 적으면 안내문과 상관없는 날에도 매번 읽어요.'},
+        {t:'`.claude/agents/notices.md`', why:'`agents`는 일을 맡길 담당자를 적는 곳이에요.'},
+        {t:'`~/.claude/CLAUDE.md`', why:'여기는 모든 폴더에 적용되는 내 취향을 적는 곳이에요. 범위가 가장 넓어요.'}
+      ],
+      answer:0,
+      hint:'“서랍마다 붙인 주의사항”이 어느 폴더였나요?',
+      explain:'`rules` 파일 맨 위에 `paths: "notices/**"`를 적어 두면 그 폴더의 파일을 읽거나 쓸 때만 올라와요.'
+    },
+    {
+      id:'q3', type:'객관식',
+      q:'자동 메모(memory)에 대한 설명으로 맞는 것은 무엇일까요?',
+      choices:[
+        {t:'작업 폴더 안에 `memory` 폴더를 직접 만들어야 한다', why:'만들지 않아도 돼요. 작업 폴더가 아니라 `~/.claude/projects/` 아래에 저절로 생겨요.'},
+        {t:'GitHub에 올리면 동료와 함께 쓸 수 있다', why:'자동 메모는 내 컴퓨터에만 있어요. 함께 쓸 내용은 `CLAUDE.md`나 `rules`에 적어요.'},
+        {t:'절대 어길 수 없는 잠금장치다', why:'메모도 읽고 참고하는 글이에요. 잠금은 `settings.json`이나 훅이 해요.'},
+        {t:'“기억해 줘”라고 하면 Claude가 스스로 쓰고, `/memory`로 볼 수 있다', why:''}
+      ],
+      answer:3,
+      hint:'폴더 지도에서 memory만 다른 곳에 있었어요. 누가 쓰는 수첩이었나요?',
+      explain:'memory는 **Claude가 쓰는 수첩**이에요. 나머지(`CLAUDE.md`, rules, skills, agents)는 내가 채우는 것이고요.'
+    },
+    {
+      id:'q4', type:'시나리오',
+      q:'Claude가 안내문에 영업시간을 또 빠뜨렸어요. 지난주에도 말로 고쳐 달라고 했는데요. 가장 좋은 방법은 무엇일까요?',
+      choices:[
+        {t:'“제발 좀 꼼꼼하게 해줘”라고 강하게 말한다', why:'무엇을 해야 하는지 알려주지 않아요. 다음 대화에서 또 빠질 수 있어요.'},
+        {t:'규칙 파일에 “문의 줄 위에 영업시간 줄 넣기”를 적고, 새로 켜서 확인한다', why:''},
+        {t:'`CLAUDE.md`를 두 배로 길게 쓴다', why:'길어질수록 중요한 말을 놓치기 쉬워요. 필요한 한 줄을 알맞은 자리에 적는 게 나아요.'},
+        {t:'앞으로 안내문은 전부 직접 쓴다', why:'한 줄만 적으면 해결될 일이에요. 하네스를 고칠 기회예요.'}
+      ],
+      answer:1,
+      hint:'같은 실수가 두 번 나오면 무엇을 고칠 때라고 했나요?',
+      explain:'**발견 → 알맞은 자리에 한 줄 → 새로 켜서 확인.** 이 고리를 돌 때마다 내 하네스가 조금씩 좋아져요.'
+    }
   ]
 };
 </script>
@@ -3198,7 +3676,7 @@ function renderModule() {
     <p class="en">${esc(m.en)}</p>
 
     <section id="s-why" class="why"><span class="lb">왜 필요한가</span><p>${md(c.why)}</p></section>
-    <p class="meta">레포 폴더 <code>${esc(m.folder)}</code>, 약 ${esc(m.time)} 걸려요.</p>
+    <p class="meta">${m.src ? md(m.src) + ' 약 ' : `레포 폴더 <code>${esc(m.folder)}</code>, 약 `}${esc(m.time)} 걸려요.</p>
     <nav class="jump scroll" aria-label="이 모듈의 순서">${jumps.map(([k, t]) => `<button data-jump="${k}">${t}</button>`).join('')}</nav>
 
     <section id="s-viz" class="sec"><h2>그림으로 보기</h2><p class="lead">${md(c.viz.intro)}</p><div class="viz" id="viz"></div></section>
@@ -3216,6 +3694,7 @@ function renderModule() {
     <section id="s-sum" class="sec"><h2>요약</h2>
       <ul class="sum">${sm.lines.map(l => `<li>${md(l)}</li>`).join('')}</ul>
       <div class="use"><p class="crumb">이렇게 써먹을 수 있어요</p><h3>${md(sm.use.title)}</h3><p>${md(sm.use.text)}</p></div>
+      ${c.sources ? `<div class="srcs"><p class="crumb">출처와 더 읽을거리 (영어)</p><ul>${c.sources.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a></li>`).join('')}</ul></div>` : ''}
       ${!sm.next ? '<div class="next" id="finish"></div>' : `<div class="next"><p>다음 모듈은 <b>${esc(sm.next.title)}</b>${eyo(sm.next.title)}.<br>${esc(sm.next.text)}</p>${nextMod && CONTENT[nextMod.id] ? `<button class="btn pri" data-mod="${nextMod.id}">${esc(nextMod.title)} 모듈로 가기</button>` : `<p>채팅에서 <b>“다음”</b>이라고 말해 주세요.</p>`}</div>`}
     </section>`;
   renderViz(); renderLabs(); renderQuiz(); renderFinish();
@@ -3272,7 +3751,7 @@ function renderViz() {
     <div class="ctrl">
       <button class="btn" data-v="prev" ${st.step ? '' : 'disabled'}>이전</button>
       <span class="count">${st.step + 1} / ${P.steps.length}</span>
-      <button class="btn pri" data-v="next">${last ? '다른 종류도 보기' : '다음'}</button>
+      <button class="btn pri" data-v="next">${last ? '다음 그림 보기' : '다음'}</button>
       <button class="btn link" data-v="reset">처음부터</button>
     </div>`;
   /* 좁은 화면: 지금 단계의 점이 보이게 단계 줄만 옆으로 밀어요 */
@@ -3284,7 +3763,7 @@ function vizGo(dir) {
   const v = CONTENT[S.cur].viz, st = vizState(), P = v.paths.find(p => p.id === st.path);
   if (dir === 'next') {
     if (st.step < P.steps.length - 1) st.step++;
-    else { st.path = v.paths.find(p => p.id !== st.path).id; st.step = 0; }
+    else { st.path = v.paths[(v.paths.findIndex(p => p.id === st.path) + 1) % v.paths.length].id; st.step = 0; }
   } else if (dir === 'prev') st.step = Math.max(0, st.step - 1);
   else st.step = 0;
   save(); renderViz();
